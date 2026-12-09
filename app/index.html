@@ -133,6 +133,13 @@ button{cursor:pointer}
 .tmon{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px}.tmon input{width:18px;height:18px}
 .tmb{display:grid;gap:8px}.tmb[hidden]{display:none}
 .tmq{display:flex;flex-wrap:wrap;gap:6px}.tmq button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}.tmq button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.dbox.acc{width:min(400px,100%)}
+.accl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:4px 0;font-size:14px}
+.accl dt{color:var(--mute)}.accl dd{margin:0;color:var(--ink);font-weight:600}#accEmail{word-break:break-all}
+.accl .lnk{font-size:13px;min-height:auto;margin-left:6px}
+.dbox.acc input{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+.dbox.acc .msg{color:var(--no);font-size:14px}.dbox.acc .msg.ok{color:var(--ok)}
+.dbox .small{font-size:13px}
 .dbox select,.dbox #tmName{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .box{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);width:min(1000px,100%);height:min(660px,calc(100vh - 40px));background:var(--panel);border-radius:12px;overflow:hidden}
 .box .vid{background:#000;display:flex;align-items:center}
@@ -233,6 +240,9 @@ span.cdone{cursor:default}
 #login p{margin:0;color:var(--mute);font-size:14px}
 #login input{height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
 #login .lnk{justify-self:center}
+#login .lfp{justify-self:end;margin-top:-6px;font-size:13px}
+#login .lhelp{text-align:center;font-size:13px;line-height:1.5}
+#login .lhelp a{color:var(--acc)}
 #login .msg{color:var(--acc);font-size:14px}
 #login .msg.ok{color:#16a34a}
 #login .gbtn{height:46px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
@@ -254,7 +264,10 @@ span.cdone{cursor:default}
 .plan.member .btn{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .abr{font-size:13px;color:var(--mute);font-weight:600;border:1px solid var(--line);border-radius:20px;padding:4px 12px}
 .abr:empty{display:none}
-.bellw{position:relative;margin-left:auto}
+.bellw{position:relative;margin-left:8px}
+.acct{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink,#222);display:grid;place-items:center;padding:0;cursor:pointer}
+.acct[hidden]{display:none}
+.acct[hidden]+.bellw{margin-left:auto}
 .abr:not(:empty)+.bellw{margin-left:8px}
 .bell{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink,#222);display:grid;place-items:center;padding:0;cursor:pointer}
 .bell.on{color:#ff3b5c;border-color:#ffc2cd}
@@ -339,9 +352,11 @@ span.cdone{cursor:default}
     <input id="lName" placeholder="Your name (shown to your clients)" autocomplete="name" maxlength="60" aria-label="Your name" hidden>
     <input id="lEmail" type="email" placeholder="Email" autocomplete="email" required aria-label="Email">
     <input id="lPass" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required aria-label="Password">
+    <button type="button" class="lnk lfp" id="lForgot">Forgot password?</button>
     <button class="btn" id="lBtn">Sign in</button>
     <p class="msg" id="lMsg" hidden></p>
     <button type="button" class="lnk" id="lSwap">No account yet? Create one</button>
+    <p class="lhelp" id="lHelp">Signed up with Google? Use <b>Continue with Google</b> above, no password needed.<br>Forgot which email you used? <a id="lAsk" href="#">Ask us for help</a>.</p>
   </form>
   <p class="ltag">Every cut, one board.</p>
   <p class="ltag"><a href="/" style="color:inherit">Home</a> · <a href="/privacy/" style="color:inherit">Privacy</a> · <a href="/terms/" style="color:inherit">Terms</a></p>
@@ -350,7 +365,7 @@ span.cdone{cursor:default}
 <div class="loading" id="loading">Loading board…</div>
 
 <div class="wrap" id="app" hidden>
-  <div class="appbar"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg2)"/><rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M14 13v6l5-3z" fill="#fff"/></svg><b>Content Calendar <i>Studio</i></b></span><span class="abr" id="abr"></span><div class="bellw" id="bellw" hidden><button class="bell" id="bell" type="button" aria-label="New comments" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bn" id="bellN" hidden></span></button><div class="bpanel" id="bpanel" hidden></div></div></div>
+  <div class="appbar"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg2)"/><rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M14 13v6l5-3z" fill="#fff"/></svg><b>Content Calendar <i>Studio</i></b></span><span class="abr" id="abr"></span><button class="acct" id="acctBtn" type="button" aria-label="Your account" title="Your account" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg></button><div class="bellw" id="bellw" hidden><button class="bell" id="bell" type="button" aria-label="New comments" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bn" id="bellN" hidden></span></button><div class="bpanel" id="bpanel" hidden></div></div></div>
   <div class="plan" id="plan" hidden><p id="planTxt"></p><button class="btn" id="planBtn" type="button">Subscribe</button></div>
   <div class="cover" id="cover"><div class="cvb" id="cvb"><button id="cvDel" hidden>Remove</button><button id="cvBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="cvLbl">Add cover</span></button></div><input type="file" id="cvf" accept="image/*" hidden></div>
   <header class="prof">
@@ -442,6 +457,32 @@ span.cdone{cursor:default}
     <p class="small">Outside the Philippines, or need help? <a id="subGmail" target="_blank" rel="noopener">Email us</a> and we'll send PayPal or Wise details.</p>
     <button class="btn ghost" id="subX" type="button">Close</button>
   </div>
+</div>
+<div class="modal" id="accDlg" role="dialog" aria-modal="true" aria-labelledby="accT">
+  <div class="dbox acc">
+    <h3 id="accT">Your account</h3>
+    <dl class="accl">
+      <dt>Email</dt><dd><span id="accEmail"></span> <button type="button" class="lnk" id="accCopy">Copy</button></dd>
+      <dt>Signed in with</dt><dd id="accVia"></dd>
+      <dt>Name</dt><dd id="accName"></dd>
+      <dt>Plan</dt><dd id="accPlan"></dd>
+      <dt>Member since</dt><dd id="accSince"></dd>
+    </dl>
+    <p class="small" id="accTip">Tip: save this email somewhere safe. You need it to sign in.</p>
+    <div class="dmb"><button class="btn ghost" id="accPw" type="button">Change password</button><button class="btn ghost" id="accOut" type="button">Log out</button></div>
+    <button class="btn" id="accX" type="button">Close</button>
+  </div>
+</div>
+<div class="modal" id="pwDlg" role="dialog" aria-modal="true" aria-labelledby="pwT">
+  <form class="dbox acc" id="pwForm">
+    <h3 id="pwT">Set a new password</h3>
+    <p id="pwSub">Choose a password with at least 6 characters.</p>
+    <input id="pwNew" type="password" placeholder="New password" autocomplete="new-password" minlength="6" required aria-label="New password">
+    <input id="pwAgain" type="password" placeholder="Type it again" autocomplete="new-password" minlength="6" required aria-label="Type the new password again">
+    <p class="msg" id="pwMsg" hidden></p>
+    <button class="btn" id="pwSave">Save password</button>
+    <button class="btn ghost" id="pwX" type="button">Cancel</button>
+  </form>
 </div>
 <div class="modal" id="tMenu" role="dialog" aria-modal="true" aria-labelledby="tmT">
   <div class="dbox">
@@ -577,10 +618,10 @@ function showApp() {
   paintPlan();
   $('#loading').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
   document.body.classList.toggle('is-client', !owner());
-  $('#bbar').hidden = !owner(); $('#tPool').hidden = !owner() || !trk().on; $('#pby').hidden = owner(); $('#abr').textContent = owner() ? '' : 'Shared board'; $('#bellw').hidden = !owner(); if (owner()) startAlerts();
+  $('#bbar').hidden = !owner(); $('#tPool').hidden = !owner() || !trk().on; $('#pby').hidden = owner(); $('#abr').textContent = owner() ? '' : 'Shared board'; $('#bellw').hidden = !owner(); $('#acctBtn').hidden = !owner(); if (owner()) startAlerts();
   $('#cvb').hidden = !owner(); $('#avCam').hidden = !owner(); $('#avBtn').disabled = !owner();
   $('#avBtn').style.cursor = owner() ? '' : 'default';
-  paintProfile(); paintBoards(); paintDrive(); render();
+  paintProfile(); paintBoards(); paintDrive(); render(); maybeReset();
 }
 
 // ---------- Trial and subscription ----------
@@ -719,20 +760,43 @@ $('#subSend').onclick = async () => {
 function lockedMsg() { toast('Your free trial has ended. Subscribe to keep uploading.'); openSub(); paintPlan(); $('#plan').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
 // ---------- Login ----------
-let signUp = false;
-function setSignUp(on) { signUp = on; $('#lTitle').textContent = on ? 'Create account' : 'Sign in'; $('#lBtn').textContent = on ? 'Create account' : 'Sign in'; $('#lSwap').textContent = on ? 'Have an account? Sign in' : 'No account yet? Create one'; $('#lMsg').hidden = true; $('#lName').hidden = !on; $('#lName').required = on; $('#lTrial').hidden = !on; $('#lGoogleTxt').textContent = on ? 'Sign up with Google' : 'Continue with Google'; $('#lPass').autocomplete = on ? 'new-password' : 'current-password'; }
+let signUp = false, forgot = false;
+const SUPPORT = () => CFG.BILLING_EMAIL;
+function setSignUp(on) { signUp = on; if ($('#lForgot')) $('#lForgot').hidden = on; $('#lTitle').textContent = on ? 'Create account' : 'Sign in'; $('#lBtn').textContent = on ? 'Create account' : 'Sign in'; $('#lSwap').textContent = on ? 'Have an account? Sign in' : 'No account yet? Create one'; $('#lMsg').hidden = true; $('#lName').hidden = !on; $('#lName').required = on; $('#lTrial').hidden = !on; $('#lGoogleTxt').textContent = on ? 'Sign up with Google' : 'Continue with Google'; $('#lPass').autocomplete = on ? 'new-password' : 'current-password'; }
 if (new URLSearchParams(location.search).has('signup')) setSignUp(true);
 $('#lGoogle').onclick = async () => {
   const m = $('#lMsg'); m.hidden = true; m.className = 'msg'; $('#lGoogle').disabled = true;
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/app/' } });
   if (error) { m.textContent = error.message || 'Could not continue with Google'; m.hidden = false; $('#lGoogle').disabled = false; }
 };
-$('#lSwap').onclick = () => { setSignUp(!signUp); if (signUp) $('#lName').focus(); };
+function setForgot(on) {
+  forgot = on; if (on) setSignUp(false);
+  $('#lTitle').textContent = on ? 'Reset your password' : (signUp ? 'Create account' : 'Sign in');
+  $('#lSub').textContent = on ? 'Type the email you signed up with. We will send you a link to set a new password.' : 'Upload, review and approve every cut in one board.';
+  $('#lPass').hidden = on; $('#lPass').required = !on;
+  $('#lGoogle').hidden = on; document.querySelector('#login .ghint').hidden = on; document.querySelector('#login .or').hidden = on;
+  $('#lForgot').hidden = on || signUp;
+  $('#lBtn').textContent = on ? 'Send reset link' : (signUp ? 'Create account' : 'Sign in');
+  $('#lSwap').textContent = on ? 'Back to sign in' : (signUp ? 'Have an account? Sign in' : 'No account yet? Create one');
+  $('#lMsg').hidden = true;
+}
+$('#lForgot').onclick = () => { setForgot(true); $('#lEmail').focus(); };
+$('#lAsk').onclick = e => {
+  e.preventDefault();
+  const body = 'Hi! I forgot which email I used to sign up.\n\nMy name:\nMy board name(s):\nA client name on my board:\nPayment reference number (if I paid):\n';
+  window.open('https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(SUPPORT()) + '&su=' + encodeURIComponent('Help: I forgot my sign-in email') + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
+};
+$('#lSwap').onclick = () => { if (forgot) { setForgot(false); return; } setSignUp(!signUp); $('#lForgot').hidden = signUp; if (signUp) $('#lName').focus(); };
 $('#lForm').addEventListener('submit', async e => {
   e.preventDefault();
   const email = $('#lEmail').value.trim(), password = $('#lPass').value, m = $('#lMsg');
   $('#lBtn').disabled = true; m.hidden = true; m.className = 'msg';
   try {
+    if (forgot) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/app/?reset=1' });
+      if (error) throw error;
+      m.textContent = 'Check your inbox (and spam). If an account uses this email, a reset link is on its way.'; m.className = 'msg ok'; m.hidden = false; return;
+    }
     if (signUp) {
       const full_name = $('#lName').value.trim();
       if (!full_name) { $('#lName').focus(); throw new Error('Please type your name.'); }
@@ -751,6 +815,63 @@ $('#lForm').addEventListener('submit', async e => {
   finally { $('#lBtn').disabled = false; }
 });
 $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+// ---------- Account ----------
+// Shows which email and sign-in method this account uses, so people don't forget it.
+const viaEmail = () => ((user?.app_metadata?.providers) || [user?.app_metadata?.provider || 'email']).includes('email');
+function viaText() {
+  const pr = (user?.app_metadata?.providers) || [user?.app_metadata?.provider || 'email'];
+  const g = pr.includes('google'), e = pr.includes('email');
+  return g && e ? 'Google and email + password' : g ? 'Google (use "Continue with Google")' : 'Email + password';
+}
+function planText() {
+  const st = planState(), d = n => n + (n === 1 ? ' day' : ' days'), dt = x => x.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  if (st.lifetime) return 'Lifetime member';
+  if (st.paid) return 'Member until ' + dt(st.until) + ' (' + d(st.left) + ' left)';
+  if (st.trial) return 'Free trial, ' + d(st.left) + ' left';
+  return st.member ? 'Membership ended' : 'Free trial ended';
+}
+function openAccount() {
+  $('#accEmail').textContent = user?.email || '';
+  $('#accVia').textContent = viaText();
+  $('#accName').textContent = myName();
+  $('#accPlan').textContent = planText();
+  $('#accSince').textContent = user?.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+  $('#accPw').textContent = viaEmail() ? 'Change password' : 'Add a password';
+  $('#accDlg').classList.add('on');
+}
+const closeAcc = () => $('#accDlg').classList.remove('on');
+$('#acctBtn').onclick = openAccount;
+$('#accX').onclick = closeAcc;
+$('#accDlg').addEventListener('click', e => { if (e.target.id === 'accDlg') closeAcc(); });
+$('#accCopy').onclick = async () => { try { await navigator.clipboard.writeText(user?.email || ''); toast('Email copied', true); } catch (e) { toast(user?.email || ''); } };
+$('#accOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+function openPw(fromReset) {
+  closeAcc();
+  $('#pwT').textContent = fromReset ? 'Set a new password' : (viaEmail() ? 'Change your password' : 'Add a password');
+  $('#pwSub').textContent = fromReset ? 'Your reset link worked. Choose a new password with at least 6 characters.'
+    : (viaEmail() ? 'Choose a new password with at least 6 characters.' : 'Add a password so you can also sign in with your email, not just Google.');
+  $('#pwNew').value = ''; $('#pwAgain').value = ''; $('#pwMsg').hidden = true;
+  $('#pwDlg').classList.add('on'); setTimeout(() => $('#pwNew').focus(), 50);
+}
+$('#accPw').onclick = () => openPw(false);
+$('#pwX').onclick = () => $('#pwDlg').classList.remove('on');
+$('#pwDlg').addEventListener('click', e => { if (e.target.id === 'pwDlg') $('#pwDlg').classList.remove('on'); });
+$('#pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = $('#pwNew').value, b = $('#pwAgain').value, m = $('#pwMsg'); m.className = 'msg';
+  if (a !== b) { m.textContent = 'The two passwords don\u2019t match.'; m.hidden = false; return; }
+  $('#pwSave').disabled = true;
+  const { data, error } = await sb.auth.updateUser({ password: a });
+  $('#pwSave').disabled = false;
+  if (error) { m.textContent = error.message || 'Could not save the password'; m.hidden = false; return; }
+  if (data?.user) user = data.user;
+  $('#pwDlg').classList.remove('on'); toast('Password saved', true);
+});
+// Coming back from a reset email: ask for the new password once the board loads.
+let wantReset = new URLSearchParams(location.search).has('reset');
+if (wantReset) history.replaceState(null, '', location.pathname);
+function maybeReset() { if (wantReset && user && owner()) { wantReset = false; openPw(true); } }
 
 // ---------- Profile ----------
 function paintProfile() {
@@ -1632,7 +1753,7 @@ document.addEventListener('visibilitychange', async () => {
   if (mode === 'client') await loadClient(true);
   else if (board) { await loadBoard(); render(); checkComments(); }
 });
-sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && owner() && !$('#app').hidden) location.reload(); });
+sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { wantReset = true; setTimeout(maybeReset, 0); } if (ev === 'SIGNED_OUT' && owner() && !$('#app').hidden) location.reload(); });
 
 init().catch(e => { console.error(e); $('#loading').textContent = 'Something went wrong loading the board. Please refresh.'; });
 </script>
