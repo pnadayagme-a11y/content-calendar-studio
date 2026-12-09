@@ -57,6 +57,8 @@ button{cursor:pointer}
 .cal{display:grid;grid-template-columns:repeat(6,minmax(110px,1fr));gap:6px;min-width:690px}
 .dow{font-size:13px;color:var(--mute);text-align:center;padding:4px 0;font-weight:600}
 .day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;min-height:200px}
+@keyframes gsp{0%,100%{box-shadow:0 0 0 0 rgba(255,77,109,.6)}50%{box-shadow:0 0 0 8px rgba(255,77,109,0)}}
+.slot.pulse{animation:gsp 1.2s ease 2;outline:2px solid var(--acc)}
 .day.out{opacity:.4}.day.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .day.drag{background:var(--soft);border-style:dashed;border-color:var(--acc)}
 .dn{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
@@ -257,6 +259,21 @@ span.cdone{cursor:default}
 .logo svg{width:32px;height:32px;flex:none}
 .logo b{font-weight:700}.logo i{font-style:normal;font-weight:500;color:var(--mute)}
 .appbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+.gs{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.gs .gh{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.gs h2{margin:0;font-size:17px}
+.gs .gp{color:var(--mute);font-size:14px}
+.gs .gx{margin-left:auto;border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:6px}
+.gs ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gs li{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.gs li .ck{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--mute)}
+.gs li.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.gs li.done b{text-decoration:line-through;color:var(--mute)}
+.gs li b{display:block;font-size:15px}
+.gs li span{display:block;color:var(--mute);font-size:13px;margin:2px 0 8px}
+.gs li .btn{height:34px;font-size:13px;padding:0 12px}
+.gs .yay{margin:0;color:var(--ok);font-weight:600}
+@media(max-width:760px){.gs ol{grid-template-columns:1fr}}
 .plan{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:14px}
 .plan p{margin:0;flex:1 1 240px}
 .plan .btn{height:38px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
@@ -390,6 +407,7 @@ span.cdone{cursor:default}
     <button class="btn drv" id="drv">Connect Google Drive</button>
     <button class="btn ghost" id="out">Log out</button>
   </div>
+  <section class="gs" id="gs" hidden aria-labelledby="gsT"></section>
 
   <nav class="tabs" role="tablist">
     <button role="tab" id="tCal" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
@@ -938,6 +956,7 @@ $('#bRen').onclick = async () => {
 };
 $('#bLink').onclick = async () => {
   const link = location.origin + location.pathname + '?b=' + board.share_token;
+  gsSet('link');
   try { await navigator.clipboard.writeText(link); toast('Client link copied! Send it to ' + board.name + '.', true); }
   catch (e) { prompt('Copy this client link:', link); }
 };
@@ -946,7 +965,7 @@ $('#bLink').onclick = async () => {
 let gTok = null, gExp = 0;
 try { const t = JSON.parse(sessionStorage.getItem('vb-gtok') || 'null'); if (t && t.exp > Date.now()) { gTok = t.tok; gExp = t.exp; } } catch (e) {}
 const tokValid = () => gTok && Date.now() < gExp - 60000;
-function paintDrive() { const b = $('#drv'); if (!b) return; const ok = tokValid(); b.classList.toggle('on', !!ok); b.textContent = ok ? '✓ Drive connected' : 'Connect Google Drive'; }
+function paintDrive() { const b = $('#drv'); if (!b) return; const ok = tokValid(); if (typeof paintGs === 'function') paintGs(); b.classList.toggle('on', !!ok); b.textContent = ok ? '✓ Drive connected' : 'Connect Google Drive'; }
 setInterval(paintDrive, 60000);
 function connectDrive() {
   return new Promise((res, rej) => {
@@ -1429,7 +1448,46 @@ function vidBox(p) {
     (owner() ? '<textarea class="note" data-note="' + esc(p.id) + '" placeholder="Add a note…" aria-label="Note">' + esc(p.caption) + '</textarea>' : (p.caption ? '<p class="ro">' + esc(p.caption) + '</p>' : '')) +
     statusBtns(p) + '</div>';
 }
+// ---------- Getting started checklist (new owners) ----------
+// Ticks itself off as the editor connects Drive, uploads a video and copies a client link. Remembered per account on this device.
+function gsGet() { try { return JSON.parse(localStorage.getItem('ccs-gs-' + (user?.id || '')) || '{}'); } catch (e) { return {}; } }
+function gsSet(k, v = true) { const g = gsGet(); if (g[k] === v) return; g[k] = v; try { localStorage.setItem('ccs-gs-' + (user?.id || ''), JSON.stringify(g)); } catch (e) {} paintGs(); }
+function paintGs() {
+  const el = $('#gs'); if (!el) return;
+  if (!owner() || !user) { el.hidden = true; return; }
+  const g = gsGet();
+  if (posts.some(p => p.drive_file_id) && !g.upl) { g.upl = true; try { localStorage.setItem('ccs-gs-' + user.id, JSON.stringify(g)); } catch (e) {} }
+  const drive = !!(profile && profile.drive_root_id) || tokValid();
+  const steps = [
+    { k: 'drive', done: drive, t: 'Connect Google Drive', d: 'Your videos are saved in your own Drive.', b: 'Connect' },
+    { k: 'upl', done: !!g.upl, t: 'Upload your first video', d: 'Tap "Upload video" on any day in the calendar.', b: 'Show me' },
+    { k: 'link', done: !!g.link, t: 'Send your client link', d: 'Your client watches, comments and approves. No login.', b: 'Copy link' },
+  ];
+  const n = steps.filter(x => x.done).length;
+  if (g.hide || (n === 3 && g.doneSeen)) { el.hidden = true; return; }
+  el.hidden = false;
+  if (n === 3) {
+    el.innerHTML = '<div class="gh"><h2 id="gsT">🎉 You\'re all set!</h2><button class="gx" id="gsX">Close</button></div><p class="yay">Your client can now review videos with one link. Add more boards for each client with "+ New board".</p>';
+    $('#gsX').onclick = () => gsSet('doneSeen');
+    return;
+  }
+  el.innerHTML = '<div class="gh"><h2 id="gsT">Getting started</h2><span class="gp">' + n + ' of 3 done</span><button class="gx" id="gsX" aria-label="Hide getting started">Hide</button></div><ol>' +
+    steps.map((x, i) => '<li' + (x.done ? ' class="done"' : '') + '><span class="ck" aria-hidden="true">' + (x.done ? '✓' : i + 1) + '</span><div><b>' + x.t + '</b><span>' + x.d + '</span>' +
+      (x.done ? '' : '<button class="btn" data-gs="' + x.k + '">' + x.b + '</button>') + '</div></li>').join('') + '</ol>';
+  $('#gsX').onclick = () => gsSet('hide');
+  el.querySelectorAll('[data-gs]').forEach(b => b.onclick = () => {
+    const k = b.dataset.gs;
+    if (k === 'drive') $('#drv').click();
+    else if (k === 'link') $('#bLink').click();
+    else {
+      if (view !== 'cal') { view = 'cal'; render(); }
+      const slot = document.querySelector('.day.today [data-up]') || document.querySelector('[data-up]');
+      if (slot) { slot.scrollIntoView({ behavior: 'smooth', block: 'center' }); slot.focus({ preventScroll: true }); slot.classList.add('pulse'); setTimeout(() => slot.classList.remove('pulse'), 2400); }
+    }
+  });
+}
 function render() {
+  paintGs();
   $('#cnt').textContent = posts.filter(p => p.drive_file_id).length;
   $('#cOk').textContent = posts.filter(p => p.status === 'approved').length;
   $('#cRev').textContent = posts.filter(p => p.status === 'revision').length;

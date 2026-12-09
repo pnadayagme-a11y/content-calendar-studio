@@ -450,3 +450,15 @@ end $$;
 drop policy if exists "receipts admin read" on storage.objects;
 create policy "receipts admin read" on storage.objects for select to authenticated
   using (bucket_id = 'receipts' and public.is_admin());
+
+-- ---------- Email log (welcome and reminder emails) ----------
+-- The email script (scripts/notify.mjs, run by GitHub Actions) records each email here so
+-- nobody gets the same email twice. Only the script's secret key can read or write it.
+create table if not exists public.email_log (
+  user_id uuid not null references auth.users on delete cascade,
+  kind text not null,
+  ref text not null,
+  sent_at timestamptz not null default now(),
+  primary key (user_id, kind, ref)
+);
+alter table public.email_log enable row level security;   -- no policies: not readable through the API

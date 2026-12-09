@@ -47,3 +47,12 @@ Open **/admin/** (for example `https://content-calendar-studio-lime.vercel.app/a
 - **Users:** everyone who signed up, their plan (trial, member, ended), boards, videos and last sign-in. Give +30 days, lifetime access, or lock uploads.
 - **Stats:** total users, new this week, on trial, paid members, payments to check, and approved pesos this month.
 - Admins are listed in the `admins` table. Add one with: `insert into public.admins (user_id) values ('<user id>');`
+
+## Automatic emails and weekly backup
+
+`scripts/notify.mjs` runs on GitHub Actions (`.github/workflows/emails.yml`):
+
+- **Every hour:** welcome email to new sign-ups, and reminders 3 days before and when a free trial or membership ends. Each email is sent once (see the `email_log` table).
+- **Every Sunday:** a full database backup (`.json.gz`) is emailed to contentcalendarstudio2026@gmail.com. Videos are in each editor's Google Drive and are not included.
+- Repository secrets needed: `SUPABASE_SERVICE_KEY` (Supabase secret key), `GMAIL_USER`, `GMAIL_APP_PASSWORD` (Google app password).
+- Test by hand: **Actions > Emails and backup > Run workflow** with Dry run on.
