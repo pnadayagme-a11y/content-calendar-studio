@@ -326,3 +326,127 @@ on conflict (id) do nothing;
 drop policy if exists "receipts own upload" on storage.objects;
 create policy "receipts own upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------- Admin panel (/admin/) ----------
+-- Only accounts listed in admins can use these functions or see receipts.
+-- Add another admin: insert into public.admins (user_id) values ('<their user id>');
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users on delete cascade
+);
+alter table public.admins enable row level security;   -- no policies: not readable through the API
+insert into public.admins (user_id) values ('011abe1c-1dd3-4a89-9ee2-ad0220cf66bb')
+on conflict (user_id) do nothing;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins where user_id = auth.uid());
+$$;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to authenticated;
+
+-- Stats for the cards at the top
+create or replace function public.admin_overview(p_trial_days int default 14) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare r json;
+begin
+  if not is_admin() then raise exception 'Not allowed'; end if;
+  select json_build_object(
+    'users', (select count(*) from auth.users),
+    'new_7d', (select count(*) from auth.users where created_at > now() - interval '7 days'),
+    'paid', (select count(*) from subscriptions s where s.paid_until > now() and s.paid_until < now() + interval '10 years'
+             and not exists (select 1 from admins a where a.user_id = s.user_id)),
+    'trial', (select count(*) from auth.users u where u.created_at > now() - make_interval(days => p_trial_days)
+              and not exists (select 1 from subscriptions s where s.user_id = u.id)),
+    'pending', (select count(*) from payment_requests where status = 'pending'),
+    'revenue_month', (select coalesce(sum(amount_sent), 0) from payment_requests
+                      where status = 'approved' and created_at >= date_trunc('month', now()))
+  ) into r;
+  return r;
+end $$;
+
+-- Payments list (newest first); p_status: 'pending', 'approved', 'rejected' or 'all'
+create or replace function public.admin_payments(p_status text default 'pending') returns json
+language plpgsql stable security definer set search_path = public as $$
+declare r json;
+begin
+  if not is_admin() then raise exception 'Not allowed'; end if;
+  select coalesce(json_agg(x order by x.created_at desc), '[]'::json) into r from (
+    select pr.id, pr.user_id, pr.email, pr.sender_name, pr.reference, pr.amount, pr.amount_sent, pr.method,
+           pr.receipt_path, pr.status, pr.unlocked, pr.created_at,
+           p.display_name, s.paid_until
+    from payment_requests pr
+    left join profiles p on p.id = pr.user_id
+    left join subscriptions s on s.user_id = pr.user_id
+    where p_status = 'all' or pr.status = p_status
+    limit 500
+  ) x;
+  return r;
+end $$;
+
+-- Approve or reject a pending payment (the payment trigger adds or takes back the 30 days)
+create or replace function public.admin_set_payment(p_id uuid, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'Not allowed'; end if;
+  if p_status not in ('approved', 'rejected') then raise exception 'Status must be approved or rejected'; end if;
+  update payment_requests set status = p_status where id = p_id and status = 'pending';
+  if not found then raise exception 'This payment was already handled. Refresh the list.'; end if;
+end $$;
+
+-- Users list with plan and activity
+create or replace function public.admin_users() returns json
+language plpgsql stable security definer set search_path = public as $$
+declare r json;
+begin
+  if not is_admin() then raise exception 'Not allowed'; end if;
+  select coalesce(json_agg(x order by x.created_at desc), '[]'::json) into r from (
+    select u.id, u.email, u.created_at, u.last_sign_in_at,
+           coalesce(u.raw_app_meta_data -> 'providers', '[]'::jsonb) as providers,
+           p.display_name, s.paid_until, s.note,
+           exists (select 1 from admins a where a.user_id = u.id) as is_admin,
+           (select count(*) from boards b where b.owner_id = u.id) as boards,
+           (select count(*) from posts po join boards b on b.id = po.board_id where b.owner_id = u.id) as videos,
+           (select count(*) from payment_requests pr where pr.user_id = u.id and pr.status = 'pending') as pending
+    from auth.users u
+    left join profiles p on p.id = u.id
+    left join subscriptions s on s.user_id = u.id
+    limit 2000
+  ) x;
+  return r;
+end $$;
+
+-- Change a member's access by hand. p_action: 'add30' (adds 30 days), 'lifetime', or 'lock'
+create or replace function public.admin_set_access(p_user uuid, p_action text) returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare v timestamptz;
+begin
+  if not is_admin() then raise exception 'Not allowed'; end if;
+  if p_action = 'add30' then
+    insert into subscriptions (user_id, paid_until, note) values (p_user, now() + interval '30 days', 'admin: +30 days')
+    on conflict (user_id) do update set paid_until = greatest(subscriptions.paid_until, now()) + interval '30 days', note = 'admin: +30 days', updated_at = now()
+    returning paid_until into v;
+  elsif p_action = 'lifetime' then
+    insert into subscriptions (user_id, paid_until, note) values (p_user, '2099-12-31', 'admin: lifetime')
+    on conflict (user_id) do update set paid_until = '2099-12-31', note = 'admin: lifetime', updated_at = now()
+    returning paid_until into v;
+  elsif p_action = 'lock' then
+    insert into subscriptions (user_id, paid_until, note) values (p_user, now(), 'admin: locked')
+    on conflict (user_id) do update set paid_until = now(), note = 'admin: locked', updated_at = now()
+    returning paid_until into v;
+  else
+    raise exception 'Unknown action';
+  end if;
+  return v;
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['admin_overview(int)', 'admin_payments(text)', 'admin_set_payment(uuid, text)', 'admin_users()', 'admin_set_access(uuid, text)'] loop
+    execute 'revoke all on function public.' || f || ' from public';
+    execute 'grant execute on function public.' || f || ' to authenticated';
+  end loop;
+end $$;
+
+-- Let admins open receipt screenshots
+drop policy if exists "receipts admin read" on storage.objects;
+create policy "receipts admin read" on storage.objects for select to authenticated
+  using (bucket_id = 'receipts' and public.is_admin());

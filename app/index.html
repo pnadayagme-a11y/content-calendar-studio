@@ -710,7 +710,7 @@ function notifyPayment(p) {
     from_name: 'Content Calendar Studio',
     email: user.email || '',
     name: p.name,
-    message: 'New payment submitted.\n\nAccount: ' + (user.email || '') + '\nSender name: ' + p.name + '\nAmount sent: ₱' + p.amt + '\nReference: ' + p.ref + '\nStatus: ' + (p.unlocked ? 'Unlocked instantly (returning member). Check BPI and reject if wrong.' : 'Waiting for your approval (first payment).') + '\n\nCheck it in Supabase > Table Editor > payment_requests.'
+    message: 'New payment submitted.\n\nAccount: ' + (user.email || '') + '\nSender name: ' + p.name + '\nAmount sent: ₱' + p.amt + '\nReference: ' + p.ref + '\nStatus: ' + (p.unlocked ? 'Unlocked instantly (returning member). Check BPI and reject if wrong.' : 'Waiting for your approval (first payment).') + '\n\nApprove or reject it here: ' + location.origin + '/admin/'
   }) }).catch(e => console.warn('notify', e));
 }
 let rcptFile = null;

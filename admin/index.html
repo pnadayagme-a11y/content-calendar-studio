@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Content Calendar Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#0c0f14);--panel:light-dark(#fff,#141821);--line:light-dark(#e3e5ea,#252a35);--ink:light-dark(#11141a,#f3f4f6);--mute:light-dark(#6b7280,#9aa1ad);--acc:#ff4d6d;--soft:light-dark(#f1f2f5,#1b202b);--ok:#16a34a;--no:#e11d48;--warn:#d97706}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.logo svg{width:32px;height:32px}
+.logo small{color:var(--mute);font-weight:500}
+.me{margin-left:auto;color:var(--mute);font-size:14px}
+.btn{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.no{color:var(--no)}
+.btn.sm{height:34px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.center{min-height:70vh;display:grid;place-items:center;text-align:center}
+.center .box{max-width:380px;display:grid;gap:14px}
+.center h1{margin:0;font-size:26px}
+.center p{margin:0;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:22px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:26px;font-weight:800;line-height:1.2}
+.stat span{color:var(--mute);font-size:13px}
+.stat.hot{border-color:var(--acc)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tab{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-color:var(--acc)}
+.tab .n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;margin-left:6px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar select,.bar input{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 12px}
+.bar input{flex:1 1 220px;min-width:0}
+.list{display:grid;gap:12px}
+.pay{display:grid;grid-template-columns:110px 1fr auto;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.thumb{width:110px;height:110px;border-radius:10px;background:var(--soft);border:1px solid var(--line);overflow:hidden;cursor:zoom-in;display:grid;place-items:center;color:var(--mute);font-size:12px;padding:0}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.pay h3{margin:0 0 2px;font-size:17px}
+.meta{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.meta b{color:var(--ink);font-weight:600}
+.amt{font-size:20px;font-weight:800;margin:4px 0}
+.amt.low{color:var(--no)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em}
+.t-pending{background:light-dark(#fef3c7,#2b2210);color:var(--warn)}
+.t-approved{background:light-dark(#dcfce7,#0f2417);color:var(--ok)}
+.t-rejected{background:light-dark(#ffe4e6,#2a1218);color:var(--no)}
+.t-trial{background:light-dark(#e0f2fe,#0f2230);color:#0284c7}
+.t-member{background:light-dark(#dcfce7,#0f2417);color:var(--ok)}
+.t-ended{background:light-dark(#ffe4e6,#2a1218);color:var(--no)}
+.t-owner{background:var(--soft);color:var(--mute)}
+.acts{display:flex;gap:8px;flex-direction:column}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;background:var(--panel);border:1px dashed var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:600;font-size:13px;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td .who b{display:block;font-size:15px}
+td .who span{color:var(--mute)}
+td .ua{display:flex;gap:6px;flex-wrap:wrap}
+.tw{overflow-x:auto;border-radius:14px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:20px;z-index:20}
+.lb img{max-width:100%;max-height:90vh;border-radius:10px;background:#fff}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30}
+@media(max-width:980px){.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.pay{grid-template-columns:80px 1fr}.thumb{width:80px;height:80px}.acts{grid-column:1/-1;flex-direction:row}.acts .btn{flex:1}.me{width:100%;margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset="1" stop-color="#ff9f43"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M14 13v6l5-3z" fill="#fff"/></svg>Content Calendar <small>Admin</small></span>
+    <span class="me" id="me"></span>
+    <button class="btn sm" id="refresh" hidden>↻ Refresh</button>
+    <button class="btn sm" id="logout" hidden>Log out</button>
+  </div>
+
+  <div class="center" id="gate">
+    <div class="box"><p>Loading…</p></div>
+  </div>
+
+  <main id="main" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="pay" role="tab">Payments<span class="n" id="pN" hidden></span></button>
+      <button class="tab" data-tab="users" role="tab">Users</button>
+    </div>
+
+    <section id="tPay">
+      <div class="bar">
+        <select id="pFilter" aria-label="Show payments">
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="all">All</option>
+        </select>
+      </div>
+      <div class="list" id="pays"></div>
+    </section>
+
+    <section id="tUsers" hidden>
+      <div class="bar">
+        <input id="uq" type="search" placeholder="Search name or email" aria-label="Search users">
+        <select id="uFilter" aria-label="Filter users">
+          <option value="">Everyone</option>
+          <option value="trial">On trial</option>
+          <option value="member">Paid members</option>
+          <option value="ended">Trial or membership ended</option>
+        </select>
+      </div>
+      <div class="tw"><table><thead><tr><th>User</th><th>Plan</th><th>Signed up</th><th>Last sign-in</th><th>Boards</th><th>Videos</th><th>Access</th></tr></thead><tbody id="users"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// Same project as the app; the session from /app/ is shared because it is the same site.
+const CFG = {
+  SUPABASE_URL: 'https://jkpztwzggvvlazxlzkuq.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_azN9GHSiPJjaK5y42m8aYw_r5KV7Mnw',
+  TRIAL_DAYS: 14,
+  MIN_AMOUNT: 299,
+};
+const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const peso = n => '₱' + Number(n || 0).toLocaleString('en-PH', { maximumFractionDigits: 2 });
+const day = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const when = t => t ? new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Never';
+const daysLeft = t => Math.ceil((new Date(t).getTime() - Date.now()) / 864e5);
+let user = null, users = [], toastT;
+
+function toast(t) {
+  let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 3200);
+}
+function gate(html) { $('#gate').innerHTML = '<div class="box">' + html + '</div>'; $('#gate').hidden = false; $('#main').hidden = true; }
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  user = session?.user || null;
+  if (!user) {
+    gate('<h1>Admin sign-in</h1><p>Sign in with your owner account to manage payments and users.</p><button class="btn p" id="gIn">Sign in with Google</button><a class="btn" href="/app/">Sign in with email</a><p style="font-size:13px">After signing in with email, come back to this page.</p>');
+    $('#gIn').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/admin/' } });
+    return;
+  }
+  $('#me').textContent = user.email; $('#logout').hidden = false;
+  const { data: ok } = await sb.rpc('is_admin');
+  if (!ok) { gate('<h1>No access</h1><p>' + esc(user.email) + ' is not an admin account.</p><a class="btn" href="/app/">Go to the app</a>'); return; }
+  $('#gate').hidden = true; $('#main').hidden = false; $('#refresh').hidden = false;
+  await loadAll();
+}
+async function loadAll() { await Promise.all([loadStats(), loadPays(), loadUsers()]); }
+
+async function loadStats() {
+  const { data, error } = await sb.rpc('admin_overview', { p_trial_days: CFG.TRIAL_DAYS });
+  if (error || !data) { $('#stats').innerHTML = ''; return; }
+  const c = (n, l, hot) => '<div class="stat' + (hot ? ' hot' : '') + '"><b>' + n + '</b><span>' + l + '</span></div>';
+  $('#stats').innerHTML = c(data.users, 'Total users') + c(data.new_7d, 'New this week') + c(data.trial, 'On free trial') +
+    c(data.paid, 'Paid members') + c(data.pending, 'Payments to check', data.pending > 0) + c(peso(data.revenue_month), 'Approved this month');
+  $('#pN').hidden = !data.pending; $('#pN').textContent = data.pending;
+  document.title = (data.pending ? '(' + data.pending + ') ' : '') + 'Admin · Content Calendar Studio';
+}
+
+async function loadPays() {
+  const st = $('#pFilter').value;
+  $('#pays').innerHTML = '<div class="empty">Loading…</div>';
+  const { data, error } = await sb.rpc('admin_payments', { p_status: st });
+  if (error) { $('#pays').innerHTML = '<div class="empty">Could not load payments: ' + esc(error.message) + '</div>'; return; }
+  if (!data.length) { $('#pays').innerHTML = '<div class="empty">' + (st === 'pending' ? 'No payments to check. You are all caught up.' : 'No payments here yet.') + '</div>'; return; }
+  $('#pays').innerHTML = data.map(p => {
+    const low = Number(p.amount_sent) < CFG.MIN_AMOUNT;
+    return '<article class="pay" data-id="' + esc(p.id) + '">' +
+      '<button class="thumb" data-rc="' + esc(p.receipt_path || '') + '" aria-label="Open receipt">' + (p.receipt_path ? 'Loading…' : 'No receipt') + '</button>' +
+      '<div><h3>' + esc(p.sender_name || p.display_name || p.email) + ' <span class="tag t-' + esc(p.status) + '">' + esc(p.status.toUpperCase()) + '</span>' +
+      (p.unlocked && p.status === 'pending' ? ' <span class="tag t-member">UNLOCKED, CHECK IT</span>' : '') + '</h3>' +
+      '<div class="amt' + (low ? ' low' : '') + '">' + peso(p.amount_sent) + (low ? ' · under ₱' + CFG.MIN_AMOUNT : '') + '</div>' +
+      '<div class="meta"><span>Ref <b>' + esc(p.reference) + '</b></span><span>' + esc(p.method || '') + '</span><span>' + when(p.created_at) + '</span></div>' +
+      '<div class="meta"><span>Account <b>' + esc(p.email) + '</b></span>' + (p.paid_until ? '<span>Access until ' + day(p.paid_until) + '</span>' : '<span>No access yet</span>') + '</div></div>' +
+      '<div class="acts">' + (p.status === 'pending'
+        ? '<button class="btn ok sm" data-ap="approved">✓ Approve</button><button class="btn no sm" data-ap="rejected">✕ Reject</button>'
+        : '') + '</div></article>';
+  }).join('');
+  // Receipt thumbnails (private files: short-lived signed links)
+  const paths = data.map(p => p.receipt_path).filter(Boolean);
+  if (paths.length) {
+    const { data: urls } = await sb.storage.from('receipts').createSignedUrls(paths, 3600);
+    (urls || []).forEach(u => {
+      document.querySelectorAll('[data-rc="' + CSS.escape(u.path || '') + '"]').forEach(el => {
+        if (u.signedUrl) { el.innerHTML = '<img alt="Receipt" src="' + esc(u.signedUrl) + '">'; el.dataset.url = u.signedUrl; }
+        else el.textContent = 'Not found';
+      });
+    });
+  }
+}
+$('#pays').onclick = async e => {
+  const th = e.target.closest('.thumb');
+  if (th && th.dataset.url) { const lb = document.createElement('div'); lb.className = 'lb'; lb.innerHTML = '<img alt="Receipt" src="' + esc(th.dataset.url) + '">'; lb.onclick = () => lb.remove(); document.body.append(lb); return; }
+  const b = e.target.closest('[data-ap]'); if (!b) return;
+  const card = b.closest('.pay'), status = b.dataset.ap;
+  if (status === 'rejected' && !confirm('Reject this payment? If it unlocked them, their 30 days are taken back.')) return;
+  card.querySelectorAll('button[data-ap]').forEach(x => x.disabled = true);
+  const { error } = await sb.rpc('admin_set_payment', { p_id: card.dataset.id, p_status: status });
+  if (error) { toast(error.message); card.querySelectorAll('button[data-ap]').forEach(x => x.disabled = false); return; }
+  toast(status === 'approved' ? 'Approved. They have 30 days of access.' : 'Rejected.');
+  await Promise.all([loadStats(), loadPays(), loadUsers()]);
+};
+$('#pFilter').onchange = loadPays;
+
+function plan(u) {
+  if (u.is_admin) return { k: 'owner', t: 'OWNER' };
+  if (u.paid_until) {
+    const d = daysLeft(u.paid_until);
+    if (d > 3650) return { k: 'member', t: 'LIFETIME' };
+    if (d > 0) return { k: 'member', t: 'MEMBER · ' + d + 'D LEFT' };
+    return { k: 'ended', t: u.note === 'admin: locked' ? 'LOCKED' : 'MEMBERSHIP ENDED' };
+  }
+  const d = Math.ceil((new Date(u.created_at).getTime() + CFG.TRIAL_DAYS * 864e5 - Date.now()) / 864e5);
+  return d > 0 ? { k: 'trial', t: 'TRIAL · ' + d + 'D LEFT' } : { k: 'ended', t: 'TRIAL ENDED' };
+}
+async function loadUsers() {
+  const { data, error } = await sb.rpc('admin_users');
+  if (error) { $('#users').innerHTML = '<tr><td colspan="7">Could not load users: ' + esc(error.message) + '</td></tr>'; return; }
+  users = data; paintUsers();
+}
+function paintUsers() {
+  const q = $('#uq').value.trim().toLowerCase(), f = $('#uFilter').value;
+  const rows = users.filter(u => (!q || (u.email + ' ' + (u.display_name || '')).toLowerCase().includes(q)) && (!f || plan(u).k === f));
+  $('#users').innerHTML = rows.length ? rows.map(u => {
+    const p = plan(u), prov = (u.providers || []).join(', ');
+    return '<tr data-id="' + esc(u.id) + '"><td><div class="who"><b>' + esc(u.display_name || '(no name)') + '</b><span>' + esc(u.email) + (prov ? ' · ' + esc(prov) : '') + '</span></div></td>' +
+      '<td><span class="tag t-' + p.k + '">' + p.t + '</span>' + (u.pending > 0 ? ' <span class="tag t-pending">PAYMENT PENDING</span>' : '') + '</td>' +
+      '<td>' + day(u.created_at) + '</td><td>' + when(u.last_sign_in_at) + '</td><td>' + u.boards + '</td><td>' + u.videos + '</td>' +
+      '<td>' + (u.is_admin ? '' : '<div class="ua"><button class="btn sm" data-ac="add30">+30 days</button><button class="btn sm" data-ac="lifetime">Lifetime</button><button class="btn sm no" data-ac="lock">Lock</button></div>') + '</td></tr>';
+  }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--mute)">No users match.</td></tr>';
+}
+$('#users').onclick = async e => {
+  const b = e.target.closest('[data-ac]'); if (!b) return;
+  const id = b.closest('tr').dataset.id, u = users.find(x => x.id === id), a = b.dataset.ac;
+  const msg = { add30: 'Give ' + u.email + ' 30 more days?', lifetime: 'Give ' + u.email + ' lifetime access?', lock: 'Lock uploads for ' + u.email + ' now? Their boards and client links keep working.' }[a];
+  if (!confirm(msg)) return;
+  b.disabled = true;
+  const { error } = await sb.rpc('admin_set_access', { p_user: id, p_action: a });
+  b.disabled = false;
+  if (error) { toast(error.message); return; }
+  toast('Done.'); await Promise.all([loadStats(), loadUsers()]);
+};
+$('#uq').oninput = paintUsers; $('#uFilter').onchange = paintUsers;
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  $('#tPay').hidden = t.dataset.tab !== 'pay'; $('#tUsers').hidden = t.dataset.tab !== 'users';
+});
+$('#refresh').onclick = async () => { $('#refresh').disabled = true; await loadAll(); $('#refresh').disabled = false; toast('Up to date.'); };
+$('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+// Check for new payments every minute while the page is open
+setInterval(() => { if (!$('#main').hidden && document.visibilityState === 'visible') { loadStats(); if ($('#pFilter').value === 'pending') loadPays(); } }, 60000);
+
+init().catch(e => { console.error(e); gate('<p>Something went wrong. Please refresh.</p>'); });
+</script>
+</body>
+</html>

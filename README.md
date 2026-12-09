@@ -38,3 +38,12 @@ The Supabase URL, publishable key and Google Client ID live at the top of the sc
 - **Later payments** from a member you approved before unlock instantly for 30 days. If one turns out wrong, set it to `rejected` and the 30 days are taken back.
 - Receipts are in **Storage > receipts**.
 - **Email alerts:** put a Web3Forms access key in `NOTIFY_KEY` at the top of the script in `app/index.html` (free at web3forms.com, sent to the email you sign up with).
+
+## Admin panel
+
+Open **/admin/** (for example `https://content-calendar-studio-lime.vercel.app/admin/`) while signed in with an admin account.
+
+- **Payments:** see each payment with its receipt screenshot, amount and reference. Approve or reject with one click (approving gives 30 days; rejecting an instant unlock takes the 30 days back).
+- **Users:** everyone who signed up, their plan (trial, member, ended), boards, videos and last sign-in. Give +30 days, lifetime access, or lock uploads.
+- **Stats:** total users, new this week, on trial, paid members, payments to check, and approved pesos this month.
+- Admins are listed in the `admins` table. Add one with: `insert into public.admins (user_id) values ('<user id>');`
