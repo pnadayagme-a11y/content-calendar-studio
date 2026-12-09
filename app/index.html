@@ -116,6 +116,18 @@ button{cursor:pointer}
 .dbox input[type=date]{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .dbox .dmb{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.dbox .dmb .btn{flex:1}
 .dbox .warn{color:var(--no)}
+.dbox.sub{width:min(420px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.dbox.sub #subPay{display:grid;gap:10px}
+.dbox.sub .step{color:var(--ink)}
+.dbox.sub .qr{display:block;margin:4px auto 0;width:180px;height:auto;border-radius:10px;background:#fff;padding:6px}
+.dbox.sub .bank{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.dbox.sub .bank div{display:flex;align-items:center;gap:8px;font-size:14px}
+.dbox.sub .bank span{color:var(--mute);min-width:118px}
+.dbox.sub .bank .lnk{margin-left:auto;min-height:24px}
+.dbox.sub input{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
+.dbox.sub .msg{color:var(--no);font-size:14px}
+.dbox.sub .ok{color:var(--ok)}
+.dbox.sub .small{font-size:13px}.dbox.sub .small a{color:var(--acc)}
 .tmon{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px}.tmon input{width:18px;height:18px}
 .tmb{display:grid;gap:8px}.tmb[hidden]{display:none}
 .tmq{display:flex;flex-wrap:wrap;gap:6px}.tmq button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}.tmq button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
@@ -398,13 +410,27 @@ span.cdone{cursor:default}
   </div>
 </div>
 <div class="modal" id="subM" role="dialog" aria-modal="true" aria-labelledby="subT">
-  <div class="dbox">
+  <div class="dbox sub">
     <h3 id="subT">Become a founding member</h3>
-    <p><b id="subPrice" style="color:var(--ink)"></b>, locked in for life. Pay by GCash, PayPal or Wise.</p>
-    <p>Send us a message with your account email. We'll reply with payment details and unlock uploads as soon as your payment comes in.</p>
-    <p>Your account email: <b id="subMe" style="color:var(--ink)"></b></p>
-    <div class="dmb"><a class="btn" id="subGmail" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Email us in Gmail</a></div>
-    <div class="dmb"><button class="btn ghost" id="subCopy" type="button">Copy our email</button><a class="btn ghost" id="subMail" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Other email app</a></div>
+    <p><b id="subPrice" style="color:var(--ink)"></b>, locked in for life.</p>
+    <div id="subPay">
+      <p class="step"><b>1.</b> Send <b id="subPhp" style="color:var(--ink)"></b> through InstaPay.</p>
+      <img class="qr" src="instapay-qr.jpg" alt="InstaPay QR code for BPI account" width="180" height="180">
+      <p class="small" style="text-align:center;margin-top:-4px">Scan with GCash, Maya or your bank app, or send to:</p>
+      <div class="bank">
+        <div><span>Bank</span><b id="bkName"></b></div>
+        <div><span>Account name</span><b id="bkAcct"></b></div>
+        <div><span>Account number</span><b id="bkNum"></b><button type="button" class="lnk" id="bkCopy">Copy</button></div>
+      </div>
+      <p class="step"><b>2.</b> Type the reference number from your receipt.</p>
+      <input id="subRef" placeholder="Reference number" maxlength="60" autocomplete="off" aria-label="Reference number">
+      <div class="dmb"><button class="btn" id="subSend" type="button">I've paid, submit</button></div>
+      <p class="msg" id="subMsg" hidden></p>
+    </div>
+    <div id="subDone" hidden>
+      <p class="ok">✓ <b>Thank you!</b> We got your reference number. We'll check the payment and unlock uploads within 24 hours.</p>
+    </div>
+    <p class="small">Outside the Philippines, or need help? <a id="subGmail" target="_blank" rel="noopener">Email us</a> and we'll send PayPal or Wise details.</p>
     <button class="btn ghost" id="subX" type="button">Close</button>
   </div>
 </div>
@@ -439,6 +465,8 @@ const CFG = {
   DRIVE_SCOPE: 'https://www.googleapis.com/auth/drive.file',
   TRIAL_DAYS: 7,
   PRICE: '$5/month',            // founding member price, shown in the trial banner
+  PRICE_PHP: '₱299/month',      // price for bank transfer in the Philippines
+  BANK: { name: 'BPI', accountName: 'Praise G. Nadayag', accountNumber: '0089080016' },
   BILLING_EMAIL: 'pnadayag.work@gmail.com',
 };
 const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
@@ -569,26 +597,40 @@ function paintPlan() {
   el.classList.toggle('end', !!st.ended);
   $('#planTxt').innerHTML = st.ended
     ? '<b>Your free trial has ended.</b> Subscribe to keep uploading. Your boards, videos and client links still work.'
-    : '<b>' + st.left + (st.left === 1 ? ' day' : ' days') + ' left</b> in your free trial. Founding member price: <b>' + CFG.PRICE + '</b>, locked in for life.';
+    : '<b>' + st.left + (st.left === 1 ? ' day' : ' days') + ' left</b> in your free trial. Founding member price: <b>' + CFG.PRICE_PHP + '</b> (' + CFG.PRICE + '), locked in for life.';
   el.hidden = false;
 }
 function subMsg() {
   const subject = 'Subscribe to Content Calendar Studio';
-  const body = 'Hi! I would like to subscribe at the founding member price (' + CFG.PRICE + ').\n\nMy account email: ' + (user.email || '') + '\nI will pay by (GCash, PayPal or Wise): ';
+  const body = 'Hi! I would like to subscribe at the founding member price (' + CFG.PRICE + ' / ' + CFG.PRICE_PHP + ').\n\nMy account email: ' + (user.email || '') + '\nI will pay by (GCash, PayPal or Wise): ';
   return { subject, body };
 }
+let subSent = false;
 function openSub() {
   const { subject, body } = subMsg();
-  $('#subPrice').textContent = CFG.PRICE;
-  $('#subMe').textContent = user.email || '';
+  $('#subPrice').textContent = CFG.PRICE_PHP + ' (' + CFG.PRICE + ')';
+  $('#subPhp').textContent = CFG.PRICE_PHP.replace('/month', '');
+  $('#bkName').textContent = CFG.BANK.name;
+  $('#bkAcct').textContent = CFG.BANK.accountName;
+  $('#bkNum').textContent = CFG.BANK.accountNumber;
   $('#subGmail').href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(CFG.BILLING_EMAIL) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-  $('#subMail').href = 'mailto:' + CFG.BILLING_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  $('#subPay').hidden = subSent; $('#subDone').hidden = !subSent; $('#subMsg').hidden = true;
   $('#subM').classList.add('on');
 }
 $('#planBtn').onclick = openSub;
 $('#subX').onclick = () => $('#subM').classList.remove('on');
 $('#subM').onclick = e => { if (e.target.id === 'subM') $('#subM').classList.remove('on'); };
-$('#subCopy').onclick = async () => { try { await navigator.clipboard.writeText(CFG.BILLING_EMAIL); toast('Copied: ' + CFG.BILLING_EMAIL, true); } catch (e) { toast('Our email: ' + CFG.BILLING_EMAIL); } };
+$('#bkCopy').onclick = async () => { try { await navigator.clipboard.writeText(CFG.BANK.accountNumber); toast('Account number copied', true); } catch (e) { toast('Account number: ' + CFG.BANK.accountNumber); } };
+$('#subSend').onclick = async () => {
+  const ref = $('#subRef').value.trim(), m = $('#subMsg');
+  m.hidden = true;
+  if (ref.length < 4) { m.textContent = 'Please type the reference number from your receipt.'; m.hidden = false; $('#subRef').focus(); return; }
+  $('#subSend').disabled = true;
+  const { error } = await sb.from('payment_requests').insert({ user_id: user.id, email: user.email || '', reference: ref, amount: CFG.PRICE_PHP, method: CFG.BANK.name });
+  $('#subSend').disabled = false;
+  if (error) { console.warn(error); m.textContent = 'Could not send. Please tap "Email us" below and include your reference number.'; m.hidden = false; return; }
+  subSent = true; $('#subPay').hidden = true; $('#subDone').hidden = false;
+};
 function lockedMsg() { toast('Your free trial has ended. Subscribe to keep uploading.'); openSub(); paintPlan(); $('#plan').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
 // ---------- Login ----------

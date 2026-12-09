@@ -225,3 +225,25 @@ alter table public.subscriptions enable row level security;
 drop policy if exists "read own subscription" on public.subscriptions;
 create policy "read own subscription" on public.subscriptions for select to authenticated
   using (user_id = auth.uid());
+
+
+-- ---------- Payment requests (bank transfer reference numbers) ----------
+-- Users submit their reference number from the Subscribe popup.
+-- Check new rows in Table Editor > payment_requests, confirm in your bank app,
+-- then add or update the user's row in subscriptions.
+create table if not exists public.payment_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  email text not null default '',
+  reference text not null check (char_length(reference) between 4 and 60),
+  amount text,
+  method text,
+  created_at timestamptz not null default now()
+);
+alter table public.payment_requests enable row level security;
+drop policy if exists "insert own payment request" on public.payment_requests;
+create policy "insert own payment request" on public.payment_requests for insert to authenticated
+  with check (user_id = auth.uid());
+drop policy if exists "read own payment requests" on public.payment_requests;
+create policy "read own payment requests" on public.payment_requests for select to authenticated
+  using (user_id = auth.uid());
