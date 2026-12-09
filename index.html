@@ -57,6 +57,7 @@ h2{font-size:clamp(28px,3.4vw,38px);letter-spacing:-.02em;margin:0 0 10px;line-h
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
 .card .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--soft);margin-bottom:14px;font-size:20px}
 .card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--mute);font-size:16px}
+.contact a.card{text-decoration:none;color:inherit;transition:border-color .15s}.contact a.card:hover{border-color:var(--acc)}.contact a.card p{color:var(--ink);word-break:break-word}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .steps .card h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px;margin-right:10px}
 .drive{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
@@ -138,6 +139,28 @@ footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
       </div>
     </section>
 
+    <section id="contact" aria-labelledby="ct">
+      <h2 id="ct">Contact us</h2>
+      <p class="sub">Questions about your board, payments or your account? Send us a message and we'll get back to you, usually within the day.</p>
+      <div class="grid contact">
+        <a class="card" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=pnadayag.work@gmail.com&amp;su=Content%20Calendar%20Studio%20question" target="_blank" rel="noopener">
+          <div class="ic" aria-hidden="true">✉️</div>
+          <h3>Email</h3>
+          <p>pnadayag.work@gmail.com</p>
+        </a>
+        <a class="card" href="tel:+639351265931">
+          <div class="ic" aria-hidden="true">📱</div>
+          <h3>Call or text</h3>
+          <p>0935 126 5931</p>
+        </a>
+        <div class="card">
+          <div class="ic" aria-hidden="true">🕘</div>
+          <h3>Hours</h3>
+          <p>Monday to Saturday, 9 AM to 9 PM (Philippine time). Based in Iligan City, Philippines.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="final" aria-labelledby="c">
       <h2 id="c">Your next approval is one link away</h2>
       <p class="sub" style="margin:0 auto 28px">Start your 7-day free trial and send your first client link today.</p>
@@ -147,7 +170,7 @@ footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
 
   <footer>
     <span>© 2026 Content Calendar Studio</span>
-    <nav><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a><a href="mailto:pnadayag.work@gmail.com">Contact</a></nav>
+    <nav><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a><a href="#contact">Contact</a></nav>
   </footer>
 </div>
 </body>
