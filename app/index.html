@@ -609,11 +609,12 @@ function planState() {
   const left = Math.ceil((end - now) / 864e5);
   return left > 0 ? { trial: true, left } : { ended: true };
 }
-const canUpload = () => !owner() || !planState().ended;
+const canUpload = () => !owner() || !user || !planState().ended;
 function paintPlan() {
   const el = $('#plan'); if (!el) return;
+  if (!owner() || !user) { el.hidden = true; return; }
   const st = planState(), days = n => n + (n === 1 ? ' day' : ' days');
-  if (!owner() || st.lifetime) { el.hidden = true; return; }
+  if (st.lifetime) { el.hidden = true; return; }
   const btn = $('#planBtn');
   let txt, end = false, label = 'Subscribe', showBtn = true;
   if (st.paid) {
