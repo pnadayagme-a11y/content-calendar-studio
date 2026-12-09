@@ -261,8 +261,10 @@ alter table public.payment_requests drop constraint if exists payment_requests_s
 alter table public.payment_requests add constraint payment_requests_status_check check (status in ('pending', 'approved', 'rejected'));
 create unique index if not exists payment_requests_reference_key on public.payment_requests (lower(reference));
 drop policy if exists "insert own payment request" on public.payment_requests;
+alter table public.payment_requests add column if not exists amount_sent numeric;
 
-create or replace function public.submit_payment(p_reference text, p_sender text, p_receipt text, p_amount text, p_method text)
+drop function if exists public.submit_payment(text, text, text, text, text);
+create or replace function public.submit_payment(p_reference text, p_sender text, p_receipt text, p_amount text, p_method text, p_sent numeric)
 returns json language plpgsql security definer set search_path = public as $$
 declare
   uid uuid := auth.uid();
@@ -272,6 +274,7 @@ begin
   if uid is null then raise exception 'Please sign in again.'; end if;
   p_reference := trim(coalesce(p_reference, ''));
   p_sender := trim(coalesce(p_sender, ''));
+  if p_sent is null or p_sent < 299 then raise exception 'Amount is insufficient. Please send ₱299.'; end if;
   if char_length(p_reference) not between 4 and 60 then raise exception 'Please check your reference number.'; end if;
   if char_length(p_sender) not between 2 and 80 then raise exception 'Please type the sender name.'; end if;
   if coalesce(p_receipt, '') not like uid::text || '/%' then raise exception 'Please attach your receipt.'; end if;
@@ -279,8 +282,8 @@ begin
     raise exception 'That reference number was already used.';
   end if;
   select not exists (select 1 from payment_requests where user_id = uid and status <> 'approved') into trusted;
-  insert into payment_requests (user_id, email, reference, sender_name, receipt_path, amount, method)
-  values (uid, coalesce((select email from auth.users where id = uid), ''), p_reference, p_sender, p_receipt, p_amount, p_method);
+  insert into payment_requests (user_id, email, reference, sender_name, receipt_path, amount, method, amount_sent)
+  values (uid, coalesce((select email from auth.users where id = uid), ''), p_reference, p_sender, p_receipt, p_amount, p_method, p_sent);
   if trusted then
     insert into subscriptions (user_id, paid_until, note) values (uid, now() + interval '30 days', 'auto: check payment')
     on conflict (user_id) do update
@@ -289,8 +292,8 @@ begin
   end if;
   return json_build_object('unlocked', trusted, 'paid_until', v_until);
 end $$;
-revoke all on function public.submit_payment(text, text, text, text, text) from public;
-grant execute on function public.submit_payment(text, text, text, text, text) to authenticated;
+revoke all on function public.submit_payment(text, text, text, text, text, numeric) from public;
+grant execute on function public.submit_payment(text, text, text, text, text, numeric) to authenticated;
 
 create or replace function public.on_payment_rejected() returns trigger
 language plpgsql security definer set search_path = public as $$

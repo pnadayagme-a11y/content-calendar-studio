@@ -426,6 +426,7 @@ span.cdone{cursor:default}
       </div>
       <p class="step"><b>2.</b> Tell us about your payment.</p>
       <input id="subName" placeholder="Sender name (as shown on your receipt)" maxlength="80" autocomplete="name" aria-label="Sender name">
+      <input id="subAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount sent (₱)" aria-label="Amount sent in pesos">
       <input id="subRef" placeholder="Reference number" maxlength="60" autocomplete="off" aria-label="Reference number">
       <label class="rcpt" id="subRcptL"><input type="file" id="subRcpt" accept="image/*" hidden><span id="subRcptT">📎 Attach receipt screenshot</span></label>
       <div class="dmb"><button class="btn" id="subSend" type="button">I've paid, submit</button></div>
@@ -470,6 +471,7 @@ const CFG = {
   TRIAL_DAYS: 7,
   PRICE: '$5/month',            // founding member price, shown in the trial banner
   PRICE_PHP: '₱299/month',      // price for bank transfer in the Philippines
+  PRICE_PHP_AMOUNT: 299,         // minimum amount accepted on the payment form (also set in supabase/schema.sql)
   BANK: { name: 'BPI', accountName: 'Praise G. Nadayag', accountNumber: '0089080016' },
   BILLING_EMAIL: 'pnadayag.work@gmail.com',
 };
@@ -640,6 +642,9 @@ $('#subSend').onclick = async () => {
   const say = (t, el) => { m.textContent = t; m.hidden = false; if (el) $(el).focus(); };
   m.hidden = true;
   if (name.length < 2) return say('Please type the sender name from your receipt.', '#subName');
+  const amt = parseFloat($('#subAmt').value);
+  if (!(amt > 0)) return say('Please type the amount you sent.', '#subAmt');
+  if (amt < CFG.PRICE_PHP_AMOUNT) return say('Amount is insufficient. Please send ₱' + CFG.PRICE_PHP_AMOUNT + '. If you sent less, send the difference and include both receipts.', '#subAmt');
   if (ref.length < 4) return say('Please type the reference number from your receipt.', '#subRef');
   if (!rcptFile) return say('Please attach a screenshot of your receipt.');
   $('#subSend').disabled = true; $('#subSend').textContent = 'Sending…';
@@ -648,7 +653,7 @@ $('#subSend').onclick = async () => {
     const path = user.id + '/' + Date.now() + '.jpg';
     const up = await sb.storage.from('receipts').upload(path, blob, { contentType: 'image/jpeg' });
     if (up.error) throw up.error;
-    const { data, error } = await sb.rpc('submit_payment', { p_reference: ref, p_sender: name, p_receipt: path, p_amount: CFG.PRICE_PHP, p_method: CFG.BANK.name });
+    const { data, error } = await sb.rpc('submit_payment', { p_reference: ref, p_sender: name, p_receipt: path, p_amount: CFG.PRICE_PHP, p_method: CFG.BANK.name, p_sent: amt });
     if (error) throw error;
     subSent = true;
     if (data && data.unlocked) {
