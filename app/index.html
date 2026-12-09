@@ -53,6 +53,23 @@ button{cursor:pointer}
 .dbox.cu .cuo input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--acc)}
 .dbox.cu .cuo b{display:block;color:var(--ink)}
 .dbox.cu .cut{align-items:center;cursor:default}.dbox.cu .cut span{flex:1}.dbox.cu .cut .btn{height:36px;padding:0 14px}
+.dbox.cu{max-height:calc(100vh - 40px);overflow:auto}
+.dbox.cu .cuf{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
+.dbox.cu .cufh b{display:block;color:var(--ink)}.dbox.cu .cufh small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
+.cufl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cufl li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px}
+.cufl li span{flex:1;min-width:0}.cufl li span b{color:var(--ink)}.cufl li span small{color:var(--mute);margin-left:6px}
+.cufl li button{border:0;background:none;color:var(--mute);cursor:pointer;padding:4px 6px;font-size:14px;border-radius:6px}.cufl li button:hover{color:var(--ink);background:var(--panel)}
+.cufl li button:disabled{opacity:.3;cursor:default}
+#cfMenu label{display:block;margin-top:4px;color:var(--ink)}#cfMenu label small{color:var(--mute);font-weight:400}
+#cfMenu input,#cfMenu select{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:15px}
+.cfw{display:grid;gap:4px;margin-top:2px}
+.cfr{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
+.cfr>span{font-weight:600;letter-spacing:.01em}
+.cfr input,.cfr select{width:100%;min-width:0;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:13px}
+.cfr.ck{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)}.cfr.ck input{width:16px;height:16px;accent-color:var(--acc)}
+.cfr .cfl{display:flex;gap:4px}.cfr .cfl a{flex:none;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
+.cfv{font-size:13px;color:var(--ink);overflow-wrap:anywhere}.cfv b{color:var(--mute);font-weight:600}.cfv a{color:var(--acc)}
 .dbox.cu .cuo small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
 /* Parts a board can hide (Customize) */
 .no-status select.pill,.no-status .pill.static,.no-status .stats span:not(:first-child){display:none!important}
@@ -540,8 +557,28 @@ span.cdone{cursor:default}
     <label class="cuo"><input type="checkbox" id="cuComments"><span><b>Comments</b><small>Your client can leave comments on each video. Turn off for a view-only link.</small></span></label>
     <label class="cuo"><input type="checkbox" id="cuNotes"><span><b>Notes and captions</b><small>The note or caption under each video and day.</small></span></label>
     <div class="cuo cut"><span><b>Tracking</b><small id="cuTrk"></small></span><button type="button" class="btn ghost" id="cuTrack">Edit</button></div>
+    <div class="cuf">
+      <div class="cufh"><b>Custom fields</b><small>Add your own boxes under every video on this board, like Platform, Hook or Property address.</small></div>
+      <ul class="cufl" id="cufList"></ul>
+      <button type="button" class="btn ghost" id="cufAdd">+ Add a field</button>
+    </div>
     <div class="dmb"><button class="btn" id="cuSave">Save</button></div>
     <button class="btn ghost" id="cuX">Cancel</button>
+  </div>
+</div>
+<div class="modal" id="cfMenu" role="dialog" aria-modal="true" aria-labelledby="cfT">
+  <div class="dbox cu">
+    <h3 id="cfT">Add a field</h3>
+    <div class="tmq" id="cfQ" aria-label="Ideas"><button type="button" data-q="Platform|select|Instagram, TikTok, Facebook, YouTube">Platform</button><button type="button" data-q="Hook|text">Hook</button><button type="button" data-q="Script link|link">Script link</button><button type="button" data-q="Deadline|date">Deadline</button><button type="button" data-q="Property address|text">Property address</button><button type="button" data-q="Price|text">Price</button><button type="button" data-q="Paid ad|check">Paid ad</button></div>
+    <label for="cfName"><b>Field name</b></label>
+    <input id="cfName" maxlength="30" placeholder="e.g. Platform" autocomplete="off">
+    <label for="cfType"><b>Type</b></label>
+    <select id="cfType"><option value="text">Text</option><option value="select">Dropdown (pick one)</option><option value="link">Link</option><option value="date">Date</option><option value="check">Checkbox (yes / no)</option></select>
+    <div id="cfOptW" hidden><label for="cfOpt"><b>Choices</b> <small>separate with commas</small></label><input id="cfOpt" maxlength="300" placeholder="Instagram, TikTok, Facebook"></div>
+    <label for="cfClient"><b>Your client</b></label>
+    <select id="cfClient"><option value="view">Can see it</option><option value="edit">Can see and fill it in</option><option value="hide">Can't see it (only you)</option></select>
+    <div class="dmb"><button class="btn" id="cfSave">Save field</button></div>
+    <button class="btn ghost" id="cfX">Cancel</button>
   </div>
 </div>
 <datalist id="poolNames"></datalist>
@@ -1184,7 +1221,7 @@ document.addEventListener('keydown', e => {
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
   else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); doRedo(); }
 });
-const FIELD = { caption: 'Edit note', status: 'Change status', pub: 'Change posting status', get label() { return 'Change ' + trk().lc; }, date: 'Move video', note: 'Edit note' };
+const FIELD = { custom: 'Edit field', caption: 'Edit note', status: 'Change status', pub: 'Change posting status', get label() { return 'Change ' + trk().lc; }, date: 'Move video', note: 'Edit note' };
 const findPost = id => posts.find(x => x.id === id);
 async function setPostField(id, f, v) { const p = findPost(id); if (!p) throw new Error('That card no longer exists'); p[f] = v; const { error } = await sb.from('posts').update({ [f]: v }).eq('id', id); if (error) throw error; }
 function recPost(p, f, oldV, newV) { if ((oldV ?? '') === (newV ?? '')) return; const id = p.id; rec(FIELD[f] || 'Edit', () => setPostField(id, f, oldV), () => setPostField(id, f, newV)); }
@@ -1274,7 +1311,7 @@ async function copyDay(a, b) {
       await driveShare(fileId);
     }
     if (p.thumb_path) { const path = user.id + '/' + id + '-' + (fileId || 'copy') + '.jpg'; const r = await sb.storage.from('thumbs').copy(p.thumb_path, path); if (!r.error) thumb = path; }
-    const row = { id, board_id: board.id, date: b, caption: p.caption || '', status: p.status || 'pending', pub: p.pub || '', label: p.label || '',
+    const row = { id, board_id: board.id, date: b, caption: p.caption || '', status: p.status || 'pending', pub: p.pub || '', label: p.label || '', custom: p.custom || {},
       drive_file_id: fileId, file_name: fileId ? p.file_name : null, mime: fileId ? p.mime : null, thumb_path: thumb };
     const { data, error } = await sb.from('posts').insert(row).select().single();
     if (error) { if (fileId) await trashFile(fileId, true); throw error; }
@@ -1377,11 +1414,57 @@ function applyBoardView() {
 function openCust() {
   const c = bset(), t = trk(); $('#cuStatus').checked = c.status; $('#cuComments').checked = c.comments; $('#cuNotes').checked = c.notes;
   $('#cuTrk').textContent = t.on ? 'On: tag each video with a ' + t.lc + ' and get warned when it repeats too soon.' : 'Off. Turn on to tag videos (pool, product, property…).';
-  $('#cuMenu').classList.add('on');
+  paintFieldList(); $('#cuMenu').classList.add('on');
 }
 const closeCust = () => $('#cuMenu').classList.remove('on');
 $('#bCust').onclick = openCust; $('#cuX').onclick = closeCust;
 $('#cuTrack').onclick = () => { closeCust(); openTrack(); };
+
+function paintFieldList() {
+  const fs = bfields();
+  $('#cufList').innerHTML = fs.length ? fs.map((f, i) => '<li><span><b>' + esc(f.name) + '</b><small>' + FTYPE[f.type] + ' · ' + CLIENT[f.client || 'view'] + '</small></span>' +
+    '<button type="button" data-fm="up" data-i="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button type="button" data-fm="down" data-i="' + i + '" aria-label="Move down"' + (i < fs.length - 1 ? '' : ' disabled') + '>↓</button>' +
+    '<button type="button" data-fm="edit" data-i="' + i + '" aria-label="Edit field">Edit</button><button type="button" data-fm="del" data-i="' + i + '" aria-label="Delete field">Delete</button></li>').join('') : '';
+  $('#cufAdd').hidden = fs.length >= 8;
+}
+async function saveFields(fs, msg) {
+  const { error } = await sb.from('boards').update({ fields: fs }).eq('id', board.id);
+  if (error) { fail('Could not save fields', error); return false; }
+  board.fields = fs; paintFieldList(); render(); if (msg) toast(msg, true); return true;
+}
+let cfEdit = -1;
+function openField(i) {
+  cfEdit = i; const f = i >= 0 ? bfields()[i] : { name: '', type: 'text', options: [], client: 'view' };
+  $('#cfT').textContent = i >= 0 ? 'Edit field' : 'Add a field'; $('#cfQ').hidden = i >= 0;
+  $('#cfName').value = f.name; $('#cfType').value = f.type; $('#cfOpt').value = (f.options || []).join(', '); $('#cfClient').value = f.client || 'view';
+  $('#cfOptW').hidden = f.type !== 'select'; $('#cfMenu').classList.add('on'); $('#cfName').focus();
+}
+const closeField = () => $('#cfMenu').classList.remove('on');
+$('#cfType').onchange = () => { $('#cfOptW').hidden = $('#cfType').value !== 'select'; };
+$('#cfQ').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const [n, t, o] = b.dataset.q.split('|'); $('#cfName').value = n; $('#cfType').value = t; $('#cfOpt').value = o || ''; $('#cfOptW').hidden = t !== 'select'; };
+$('#cufAdd').onclick = () => openField(-1);
+$('#cfX').onclick = closeField;
+$('#cfMenu').addEventListener('click', e => { if (e.target.id === 'cfMenu') closeField(); });
+$('#cfSave').onclick = async () => {
+  const name = $('#cfName').value.trim(), type = $('#cfType').value, client = $('#cfClient').value;
+  const options = type === 'select' ? [...new Set($('#cfOpt').value.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 20) : [];
+  if (!name) { $('#cfName').focus(); return toast('Give the field a name.'); }
+  if (type === 'select' && !options.length) { $('#cfOpt').focus(); return toast('Add at least one choice, separated by commas.'); }
+  const fs = bfields().map(f => ({ ...f }));
+  if (cfEdit >= 0) fs[cfEdit] = { ...fs[cfEdit], name, type, options, client };
+  else fs.push({ id: 'f' + Math.random().toString(36).slice(2, 9), name, type, options, client });
+  if (await saveFields(fs, cfEdit >= 0 ? 'Field updated.' : 'Field added. It now shows under every video on this board.')) closeField();
+};
+$('#cufList').onclick = async e => {
+  const b = e.target.closest('[data-fm]'); if (!b || b.disabled) return;
+  const i = +b.dataset.i, fs = bfields().map(f => ({ ...f }));
+  if (b.dataset.fm === 'edit') return openField(i);
+  if (b.dataset.fm === 'del') {
+    if (!confirm('Delete the field "' + fs[i].name + '"? It disappears from every video on this board.')) return;
+    fs.splice(i, 1); return saveFields(fs, 'Field deleted.');
+  }
+  const j = b.dataset.fm === 'up' ? i - 1 : i + 1; [fs[i], fs[j]] = [fs[j], fs[i]]; saveFields(fs);
+};
 $('#cuMenu').addEventListener('click', e => { if (e.target.id === 'cuMenu') closeCust(); });
 $('#cuSave').onclick = async () => {
   const upd = { show_status: $('#cuStatus').checked, show_comments: $('#cuComments').checked, show_notes: $('#cuNotes').checked };
@@ -1475,6 +1558,44 @@ function thumbUrl(p) {
 }
 const selHtml = (opts, val, attr, label) => { const v = opts.some(x => x[0] === val) ? val : opts[0][0]; return '<select class="pill ' + (v || 'unsched') + '" ' + attr + ' aria-label="' + label + '">' + opts.map(([x, l]) => '<option value="' + x + '"' + (v === x ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'; };
 const staticPill = (opts, val) => { const o = opts.find(x => x[0] === val); return o && val ? '<span class="pill static ' + val + '">' + o[1] + '</span>' : ''; };
+// ---------- Custom fields (per board) ----------
+const FTYPE = { text: 'Text', select: 'Dropdown', link: 'Link', date: 'Date', check: 'Checkbox' };
+const CLIENT = { view: 'client can see', edit: 'client can fill in', hide: 'only you' };
+const bfields = () => Array.isArray(board?.fields) ? board.fields : [];
+function fieldsHtml(p) {
+  const fs = bfields(); if (!fs.length) return '';
+  const cv = p.custom || {};
+  const out = fs.map(f => {
+    const v = cv[f.id] ?? '', canEdit = owner() || f.client === 'edit', a = 'data-cf="' + esc(p.id) + '|' + esc(f.id) + '"';
+    if (!canEdit) {
+      if (v === '' || v === false) return '';
+      const shown = f.type === 'check' ? (v === true || v === 'true' ? 'Yes' : 'No') : f.type === 'link' ? '<a href="' + esc(safeUrl(v)) + '" target="_blank" rel="noopener">Open link</a>' : f.type === 'date' ? esc(nice(String(v))) : esc(v);
+      return '<div class="cfv"><b>' + esc(f.name) + ':</b> ' + shown + '</div>';
+    }
+    if (f.type === 'check') return '<label class="cfr ck"><input type="checkbox" ' + a + (v === true || v === 'true' ? ' checked' : '') + '>' + esc(f.name) + '</label>';
+    let ctl;
+    if (f.type === 'select') ctl = '<select ' + a + ' aria-label="' + esc(f.name) + '"><option value="">Choose…</option>' + (f.options || []).map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+    else if (f.type === 'date') ctl = '<input type="date" ' + a + ' value="' + esc(v) + '" aria-label="' + esc(f.name) + '">';
+    else if (f.type === 'link') ctl = '<span class="cfl"><input type="url" ' + a + ' value="' + esc(v) + '" placeholder="https://…" aria-label="' + esc(f.name) + '">' + (v ? '<a href="' + esc(safeUrl(v)) + '" target="_blank" rel="noopener" aria-label="Open link">↗</a>' : '') + '</span>';
+    else ctl = '<input ' + a + ' value="' + esc(v) + '" maxlength="500" placeholder="' + esc(f.name) + '…" aria-label="' + esc(f.name) + '">';
+    return '<label class="cfr"><span>' + esc(f.name) + '</span>' + ctl + '</label>';
+  }).join('');
+  return out ? '<div class="cfw">' + out + '</div>' : '';
+}
+function safeUrl(u) { u = String(u || '').trim(); if (!u) return '#'; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; return u; }
+async function setCustom(p, fid, val) {
+  const old = p.custom || {}, next = { ...old, [fid]: val };
+  if (owner()) { recPost(p, 'custom', old, next); return savePost(p, { custom: next }); }
+  p.custom = next;
+  const { error } = await sb.rpc('client_set_field', { p_token: shareToken, p_post: p.id, p_field: fid, p_value: String(val) });
+  if (error) fail('Could not save', error); else toast('Saved', true);
+}
+document.addEventListener('change', e => {
+  const t = e.target.closest('[data-cf]'); if (!t) return;
+  const [pid, fid] = t.dataset.cf.split('|'), p = findPost(pid); if (!p) return;
+  const val = t.type === 'checkbox' ? t.checked : t.value.trim();
+  setCustom(p, fid, val).then(() => { if (t.type === 'url' || t.type === 'date' || t.type === 'checkbox' || t.tagName === 'SELECT') render(); if (cur && cur.id === p.id) paintStatus(); });
+});
 function statusBtns(p) {
   let h = selHtml(ST, p.status, 'data-pill="' + esc(p.id) + '"', 'Status');
   if (p.status === 'approved') h += selHtml(PS, p.pub || '', 'data-ppill="' + esc(p.id) + '"', 'Posting status');
@@ -1495,11 +1616,11 @@ function vidBox(p) {
   const vcls = 'vbox st-' + esc(p.status || 'pending') + (p.status === 'approved' && p.pub === 'published' ? ' pub-published' : '');
   if (top) return '<div class="' + vcls + '">' + top +
     (owner() ? '<textarea class="note" data-note="' + esc(p.id) + '" placeholder="Add a note\u2026" aria-label="Note">' + esc(p.caption) + '</textarea>' : (p.caption ? '<p class="ro">' + esc(p.caption) + '</p>' : '')) +
-    statusBtns(p) + '</div>';
+    statusBtns(p) + fieldsHtml(p) + '</div>';
   return '<div class="' + vcls + '"><div class="thw"><button class="th" data-open="' + esc(p.id) + '" aria-label="Open video"><span class="timg' + (p.thumb_path ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span><span class="play" aria-hidden="true">▶</span>' + (hasNew(p.id) ? '<span class="nnew">New</span><span class="cc new">' : '<span class="cc">') + CHAT + p.comments.length + '</span></button>' +
     (owner() ? '<button class="vdel" data-vdel="' + esc(p.id) + '" aria-label="Delete video" title="Delete video">' + TRASH + '</button>' : '') + '</div>' +
     (owner() ? '<textarea class="note" data-note="' + esc(p.id) + '" placeholder="Add a note…" aria-label="Note">' + esc(p.caption) + '</textarea>' : (p.caption ? '<p class="ro">' + esc(p.caption) + '</p>' : '')) +
-    statusBtns(p) + '</div>';
+    statusBtns(p) + fieldsHtml(p) + '</div>';
 }
 // ---------- Getting started checklist (new owners) ----------
 // Ticks itself off as the editor connects Drive, uploads a video and copies a client link. Remembered per account on this device.
@@ -1629,7 +1750,7 @@ function openPost(id) {
   $('#cName').hidden = owner();
   paintStatus(); renderFeed(); $('#modal').classList.add('on');
 }
-function paintStatus() { $('#mSt').innerHTML = statusBtns(cur); refreshWarn(); }
+function paintStatus() { $('#mSt').innerHTML = statusBtns(cur) + fieldsHtml(cur); refreshWarn(); }
 function renderFeed() {
   const asks = cur.comments.filter(c => !c.from_owner || c.done), nd = asks.filter(c => c.done).length;
   let html = '<h3>Comments (' + cur.comments.length + ')' + (nd ? ' <span class="cdn">\u2713 ' + nd + ' of ' + asks.length + ' done</span>' : '') + '</h3>';

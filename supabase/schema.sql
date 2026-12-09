@@ -529,3 +529,54 @@ begin
   where p.id = p_post and b.id = p.board_id and b.share_token = p_token and b.show_status;
   if not found then raise exception 'not allowed'; end if;
 end $$;
+
+-- ---------- Custom fields: each board adds its own fields under every video ----------
+-- boards.fields: [{ id, name, type: text|select|link|date|check, options: [..], client: hide|view|edit }]
+-- posts.custom:  { <field id>: value }
+alter table public.boards add column if not exists fields jsonb not null default '[]'::jsonb;
+alter table public.posts add column if not exists custom jsonb not null default '{}'::jsonb;
+
+create or replace function public.client_board(p_token text)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare b public.boards; hidden text[];
+begin
+  select * into b from public.boards where share_token = p_token;
+  if not found then return null; end if;
+  -- fields the client must not see, so their values are left out too
+  select coalesce(array_agg(f->>'id'), '{}') into hidden
+  from jsonb_array_elements(b.fields) f where coalesce(f->>'client', 'view') = 'hide';
+  return json_build_object(
+    'board', json_build_object('id', b.id, 'name', b.name,
+      'show_status', b.show_status, 'show_comments', b.show_comments, 'show_notes', b.show_notes,
+      'fields', coalesce((select jsonb_agg(f) from jsonb_array_elements(b.fields) f where coalesce(f->>'client', 'view') <> 'hide'), '[]'::jsonb)),
+    'owner', (select json_build_object('display_name', pr.display_name, 'bio', pr.bio, 'avatar', pr.avatar, 'cover', pr.cover)
+              from public.profiles pr where pr.id = b.owner_id),
+    'posts', coalesce((
+      select json_agg(json_build_object(
+        'id', p.id, 'date', p.date, 'caption', case when b.show_notes then p.caption else '' end,
+        'status', p.status, 'pub', p.pub, 'custom', p.custom - hidden,
+        'drive_file_id', p.drive_file_id, 'file_name', p.file_name, 'thumb_path', p.thumb_path, 'added', p.added,
+        'comments', case when b.show_comments then coalesce((select json_agg(json_build_object('id', c.id, 'by_name', c.by_name, 'body', c.body,
+                       'from_owner', c.from_owner, 'done', c.done, 'created_at', c.created_at) order by c.created_at)
+                     from public.comments c where c.post_id = p.id), '[]'::json) else '[]'::json end
+      ) order by p.date, p.added)
+      from public.posts p where p.board_id = b.id), '[]'::json),
+    'days', coalesce((
+      select json_agg(json_build_object('date', d.date, 'note', case when b.show_notes then d.note else '' end, 'status', d.status, 'pub', d.pub))
+      from public.day_entries d where d.board_id = b.id), '[]'::json)
+  );
+end $$;
+
+-- A client can fill in a field only when the board allows it (client = 'edit')
+create or replace function public.client_set_field(p_token text, p_post uuid, p_field text, p_value text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if char_length(coalesce(p_value, '')) > 500 then raise exception 'too long'; end if;
+  update public.posts p set custom = jsonb_set(p.custom, array[p_field], to_jsonb(coalesce(p_value, '')))
+  from public.boards b
+  where p.id = p_post and b.id = p.board_id and b.share_token = p_token
+    and exists (select 1 from jsonb_array_elements(b.fields) f where f->>'id' = p_field and f->>'client' = 'edit');
+  if not found then raise exception 'not allowed'; end if;
+end $$;
+revoke all on function public.client_set_field(text, uuid, text, text) from public;
+grant execute on function public.client_set_field(text, uuid, text, text) to anon, authenticated;
