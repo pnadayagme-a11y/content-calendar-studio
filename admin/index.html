@@ -162,11 +162,21 @@ async function init() {
   $('#gate').hidden = true; $('#main').hidden = false; $('#refresh').hidden = false;
   await loadAll();
 }
+// Another tab can sign in with a different account (tabs share one login). Make sure we are still the admin.
+async function stillAdmin() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || session.user.id !== user.id) { toast('You signed in with another account in a different tab. Reloading…'); setTimeout(() => location.reload(), 1200); return false; }
+  return true;
+}
+sb.auth.onAuthStateChange((ev, session) => {
+  if (!user) return;
+  if (ev === 'SIGNED_OUT' || (session && session.user.id !== user.id)) location.reload();
+});
 async function loadAll() { await Promise.all([loadStats(), loadPays(), loadUsers()]); }
 
 async function loadStats() {
   const { data, error } = await sb.rpc('admin_overview', { p_trial_days: CFG.TRIAL_DAYS });
-  if (error || !data) { $('#stats').innerHTML = ''; return; }
+  if (error || !data) { $('#stats').innerHTML = '<div class="stat hot" style="grid-column:1/-1"><span>Could not load stats: ' + esc(error ? error.message : 'no data') + '</span></div>'; return; }
   const c = (n, l, hot) => '<div class="stat' + (hot ? ' hot' : '') + '"><b>' + n + '</b><span>' + l + '</span></div>';
   $('#stats').innerHTML = c(data.users, 'Total users') + c(data.new_7d, 'New this week') + c(data.trial, 'On free trial') +
     c(data.paid, 'Paid members') + c(data.pending, 'Payments to check', data.pending > 0) + c(peso(data.revenue_month), 'Approved this month');
@@ -211,6 +221,7 @@ $('#pays').onclick = async e => {
   const b = e.target.closest('[data-ap]'); if (!b) return;
   const card = b.closest('.pay'), status = b.dataset.ap;
   if (status === 'rejected' && !confirm('Reject this payment? If it unlocked them, their 30 days are taken back.')) return;
+  if (!(await stillAdmin())) return;
   card.querySelectorAll('button[data-ap]').forEach(x => x.disabled = true);
   const { error } = await sb.rpc('admin_set_payment', { p_id: card.dataset.id, p_status: status });
   if (error) { toast(error.message); card.querySelectorAll('button[data-ap]').forEach(x => x.disabled = false); return; }
@@ -251,6 +262,7 @@ $('#users').onclick = async e => {
   const id = b.closest('tr').dataset.id, u = users.find(x => x.id === id), a = b.dataset.ac;
   const msg = { add30: 'Give ' + u.email + ' 30 more days?', lifetime: 'Give ' + u.email + ' lifetime access?', lock: 'Lock uploads for ' + u.email + ' now? Their boards and client links keep working.' }[a];
   if (!confirm(msg)) return;
+  if (!(await stillAdmin())) return;
   b.disabled = true;
   const { error } = await sb.rpc('admin_set_access', { p_user: id, p_action: a });
   b.disabled = false;
@@ -263,7 +275,7 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
   $('#tPay').hidden = t.dataset.tab !== 'pay'; $('#tUsers').hidden = t.dataset.tab !== 'users';
 });
-$('#refresh').onclick = async () => { $('#refresh').disabled = true; await loadAll(); $('#refresh').disabled = false; toast('Up to date.'); };
+$('#refresh').onclick = async () => { if (!(await stillAdmin())) return; $('#refresh').disabled = true; await loadAll(); $('#refresh').disabled = false; toast('Up to date.'); };
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 // Check for new payments every minute while the page is open
 setInterval(() => { if (!$('#main').hidden && document.visibilityState === 'visible') { loadStats(); if ($('#pFilter').value === 'pending') loadPays(); } }, 60000);
