@@ -488,6 +488,7 @@ span.cdone{cursor:default}
     </dl>
     <p class="small" id="accTip">Tip: save this email somewhere safe. You need it to sign in.</p>
     <div class="dmb"><button class="btn ghost" id="accPw" type="button">Change password</button><button class="btn ghost" id="accOut" type="button">Log out</button></div>
+    <a class="btn ghost" id="accAdmin" href="/admin/" hidden style="text-decoration:none;display:flex;align-items:center;justify-content:center">🛠️ Admin panel</a>
     <button class="btn" id="accX" type="button">Close</button>
   </div>
 </div>
@@ -857,6 +858,7 @@ function openAccount() {
   $('#accSince').textContent = user?.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
   $('#accPw').textContent = viaEmail() ? 'Change password' : 'Add a password';
   $('#accDlg').classList.add('on');
+  sb.rpc('is_admin').then(({ data }) => { $('#accAdmin').hidden = data !== true; }).catch(() => {});
 }
 const closeAcc = () => $('#accDlg').classList.remove('on');
 $('#acctBtn').onclick = openAccount;
