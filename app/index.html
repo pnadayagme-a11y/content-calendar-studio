@@ -474,6 +474,7 @@ const CFG = {
   PRICE_PHP_AMOUNT: 299,         // minimum amount accepted on the payment form (also set in supabase/schema.sql)
   BANK: { name: 'BPI', accountName: 'Praise G. Nadayag', accountNumber: '0089080016' },
   BILLING_EMAIL: 'pnadayag.work@gmail.com',
+  NOTIFY_KEY: '',               // Web3Forms access key: emails you when someone submits a payment
 };
 const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 
@@ -627,6 +628,17 @@ $('#planBtn').onclick = openSub;
 $('#subX').onclick = () => $('#subM').classList.remove('on');
 $('#subM').onclick = e => { if (e.target.id === 'subM') $('#subM').classList.remove('on'); };
 $('#bkCopy').onclick = async () => { try { await navigator.clipboard.writeText(CFG.BANK.accountNumber); toast('Account number copied', true); } catch (e) { toast('Account number: ' + CFG.BANK.accountNumber); } };
+function notifyPayment(p) {
+  if (!CFG.NOTIFY_KEY) return;
+  fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
+    access_key: CFG.NOTIFY_KEY,
+    subject: '💸 New payment: ' + p.name + ' sent ₱' + p.amt,
+    from_name: 'Content Calendar Studio',
+    email: user.email || '',
+    name: p.name,
+    message: 'New payment submitted.\n\nAccount: ' + (user.email || '') + '\nSender name: ' + p.name + '\nAmount sent: ₱' + p.amt + '\nReference: ' + p.ref + '\nStatus: ' + (p.unlocked ? 'Unlocked instantly (returning member). Check BPI and reject if wrong.' : 'Waiting for your approval (first payment).') + '\n\nCheck it in Supabase > Table Editor > payment_requests.'
+  }) }).catch(e => console.warn('notify', e));
+}
 let rcptFile = null;
 $('#subRcpt').onchange = e => { const f = e.target.files[0]; if (!f || !f.type.startsWith('image/')) return; rcptFile = f; $('#subRcptT').textContent = '✓ ' + f.name; $('#subRcptL').classList.add('on'); };
 function shrinkImage(file, maxW) {
@@ -656,11 +668,12 @@ $('#subSend').onclick = async () => {
     const { data, error } = await sb.rpc('submit_payment', { p_reference: ref, p_sender: name, p_receipt: path, p_amount: CFG.PRICE_PHP, p_method: CFG.BANK.name, p_sent: amt });
     if (error) throw error;
     subSent = true;
+    notifyPayment({ name, ref, amt, unlocked: !!(data && data.unlocked) });
     if (data && data.unlocked) {
       paidUntil = new Date(data.paid_until); paintPlan();
       $('#subOk').innerHTML = "✓ <b>Welcome, founding member!</b> Uploads are unlocked. We'll double-check your payment within 24 hours.";
     } else {
-      $('#subOk').innerHTML = "✓ <b>Thank you!</b> We got your payment details. We'll check it and unlock uploads within 24 hours.";
+      $('#subOk').innerHTML = "✓ <b>Thank you!</b> We got your payment details. We'll confirm it and unlock uploads as soon as possible, usually within a few hours.";
     }
     $('#subPay').hidden = true; $('#subDone').hidden = false;
   } catch (err) {

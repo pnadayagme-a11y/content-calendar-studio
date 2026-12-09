@@ -31,10 +31,10 @@ The Supabase URL, publishable key and Google Client ID live at the top of the sc
   2. Table Editor > `subscriptions` > Insert row: `user_id` = that UID, `paid_until` = the date their payment covers (e.g. one month from today), `note` = how they paid.
   3. To renew, edit `paid_until` to the next date.
 
-### Instant unlock (trust first, check later)
+### Payments: first time approved by you, renewals instant
 
-- The Subscribe popup asks for sender name, reference number and a receipt screenshot.
-- On submit, the user is unlocked right away for 30 days.
-- Check **Table Editor > payment_requests** against your BPI app. Receipts are in **Storage > receipts**.
-- Set `status` to `approved` if it matches, or `rejected` if not. Rejecting removes the 30 days.
-- A user with a payment still `pending` or `rejected` does not get another instant unlock.
+- The Subscribe popup asks for sender name, amount, reference number and a receipt screenshot. Amounts under ₱299 are blocked.
+- **First payment:** waits for you. Check it in your BPI app, then set `status` to `approved` in **Table Editor > payment_requests**. That gives the member 30 days automatically.
+- **Later payments** from a member you approved before unlock instantly for 30 days. If one turns out wrong, set it to `rejected` and the 30 days are taken back.
+- Receipts are in **Storage > receipts**.
+- **Email alerts:** put a Web3Forms access key in `NOTIFY_KEY` at the top of the script in `app/index.html` (free at web3forms.com, sent to the email you sign up with).

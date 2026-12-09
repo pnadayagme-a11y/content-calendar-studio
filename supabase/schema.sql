@@ -250,10 +250,10 @@ create policy "read own payment requests" on public.payment_requests for select 
 
 
 -- ---------- Instant unlock on payment (trust first, check later) ----------
--- When a user submits a payment, they are unlocked right away for 30 days.
+-- A first payment waits for your approval. After you approve a member once,
+-- their later payments unlock right away for 30 days.
 -- Check each row in payment_requests against your bank app, then set status to
 -- 'approved' or 'rejected'. Rejecting takes the 30 days away again.
--- A user who has any payment not yet approved does not get another instant unlock.
 alter table public.payment_requests add column if not exists sender_name text;
 alter table public.payment_requests add column if not exists receipt_path text;
 alter table public.payment_requests add column if not exists status text not null default 'pending';
@@ -262,6 +262,7 @@ alter table public.payment_requests add constraint payment_requests_status_check
 create unique index if not exists payment_requests_reference_key on public.payment_requests (lower(reference));
 drop policy if exists "insert own payment request" on public.payment_requests;
 alter table public.payment_requests add column if not exists amount_sent numeric;
+alter table public.payment_requests add column if not exists unlocked boolean not null default false;
 
 drop function if exists public.submit_payment(text, text, text, text, text);
 create or replace function public.submit_payment(p_reference text, p_sender text, p_receipt text, p_amount text, p_method text, p_sent numeric)
@@ -281,9 +282,13 @@ begin
   if exists (select 1 from payment_requests where lower(reference) = lower(p_reference)) then
     raise exception 'That reference number was already used.';
   end if;
-  select not exists (select 1 from payment_requests where user_id = uid and status <> 'approved') into trusted;
-  insert into payment_requests (user_id, email, reference, sender_name, receipt_path, amount, method, amount_sent)
-  values (uid, coalesce((select email from auth.users where id = uid), ''), p_reference, p_sender, p_receipt, p_amount, p_method, p_sent);
+  -- Instant unlock only for members you have approved before, with nothing pending or rejected.
+  -- A first payment always waits for your approval.
+  select exists (select 1 from payment_requests where user_id = uid and status = 'approved')
+     and not exists (select 1 from payment_requests where user_id = uid and status <> 'approved')
+    into trusted;
+  insert into payment_requests (user_id, email, reference, sender_name, receipt_path, amount, method, amount_sent, unlocked)
+  values (uid, coalesce((select email from auth.users where id = uid), ''), p_reference, p_sender, p_receipt, p_amount, p_method, p_sent, trusted);
   if trusted then
     insert into subscriptions (user_id, paid_until, note) values (uid, now() + interval '30 days', 'auto: check payment')
     on conflict (user_id) do update
@@ -298,7 +303,14 @@ grant execute on function public.submit_payment(text, text, text, text, text, nu
 create or replace function public.on_payment_rejected() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.status = 'rejected' and old.status is distinct from 'rejected' then
+  -- Approving a payment that did not unlock instantly gives the member 30 days.
+  if new.status = 'approved' and old.status = 'pending' and not coalesce(old.unlocked, false) then
+    insert into subscriptions (user_id, paid_until, note) values (new.user_id, now() + interval '30 days', 'approved')
+    on conflict (user_id) do update
+      set paid_until = greatest(subscriptions.paid_until, now()) + interval '30 days', note = 'approved', updated_at = now();
+  end if;
+  -- Rejecting a payment that unlocked instantly takes the 30 days back.
+  if new.status = 'rejected' and old.status is distinct from 'rejected' and coalesce(old.unlocked, false) then
     update subscriptions set paid_until = paid_until - interval '30 days', note = 'payment rejected', updated_at = now()
     where user_id = new.user_id;
   end if;
