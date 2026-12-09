@@ -251,6 +251,7 @@ span.cdone{cursor:default}
 .plan p{margin:0;flex:1 1 240px}
 .plan .btn{height:38px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
 .plan.end{border-color:var(--acc);background:light-dark(#fff1f3,#2a141a)}
+.plan.member .btn{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .abr{font-size:13px;color:var(--mute);font-weight:600;border:1px solid var(--line);border-radius:20px;padding:4px 12px}
 .abr:empty{display:none}
 .bellw{position:relative;margin-left:auto}
@@ -583,15 +584,24 @@ function showApp() {
 // Trial starts when the account is created. To mark someone as paid, add a row in
 // Supabase > Table Editor > subscriptions with their user_id and a paid_until date.
 let paidUntil = null;
+let pendingPay = false;
 async function loadPlan() {
   try {
     const { data, error } = await sb.from('subscriptions').select('paid_until').eq('user_id', user.id).maybeSingle();
     if (!error && data) paidUntil = new Date(data.paid_until);
   } catch (e) { console.warn('plan', e); }
+  try {
+    const { data } = await sb.from('payment_requests').select('id').eq('user_id', user.id).eq('status', 'pending').limit(1);
+    pendingPay = !!(data && data.length);
+  } catch (e) { console.warn('pending', e); }
 }
 function planState() {
   const now = Date.now();
-  if (paidUntil && paidUntil.getTime() > now) return { paid: true };
+  if (paidUntil && paidUntil.getTime() > now) {
+    const left = Math.ceil((paidUntil.getTime() - now) / 864e5);
+    return { paid: true, left, until: paidUntil, lifetime: left > 3650 };
+  }
+  if (paidUntil) return { ended: true, member: true };
   const end = new Date(user.created_at).getTime() + CFG.TRIAL_DAYS * 864e5;
   const left = Math.ceil((end - now) / 864e5);
   return left > 0 ? { trial: true, left } : { ended: true };
@@ -599,12 +609,31 @@ function planState() {
 const canUpload = () => !owner() || !planState().ended;
 function paintPlan() {
   const el = $('#plan'); if (!el) return;
-  const st = planState();
-  if (!owner() || st.paid) { el.hidden = true; return; }
-  el.classList.toggle('end', !!st.ended);
-  $('#planTxt').innerHTML = st.ended
-    ? '<b>Your free trial has ended.</b> Subscribe to keep uploading. Your boards, videos and client links still work.'
-    : '<b>' + st.left + (st.left === 1 ? ' day' : ' days') + ' left</b> in your free trial. Founding member price: <b>' + CFG.PRICE_PHP + '</b> (' + CFG.PRICE + '), locked in for life.';
+  const st = planState(), days = n => n + (n === 1 ? ' day' : ' days');
+  if (!owner() || st.lifetime) { el.hidden = true; return; }
+  const btn = $('#planBtn');
+  let txt, end = false, label = 'Subscribe', showBtn = true;
+  if (st.paid) {
+    const date = st.until.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    label = 'Renew';
+    if (st.left <= 5) { end = true; txt = '<b>Your membership ends in ' + days(st.left) + '</b> (' + date + '). Renew now to keep uploading without a break.'; }
+    else { txt = '⭐ <b>Founding member</b> · <b>' + days(st.left) + ' left</b> · active until ' + date + '.'; }
+    if (pendingPay) { txt += ' Your renewal payment is being confirmed.'; showBtn = false; }
+  } else if (pendingPay) {
+    txt = '<b>Payment received.</b> We are confirming it now and will unlock uploads as soon as possible.'; showBtn = false;
+  } else if (st.ended) {
+    end = true; label = st.member ? 'Renew' : 'Subscribe';
+    txt = st.member
+      ? '<b>Your membership has ended.</b> Renew to keep uploading. Your boards, videos and client links still work.'
+      : '<b>Your free trial has ended.</b> Subscribe to keep uploading. Your boards, videos and client links still work.';
+  } else {
+    txt = '<b>' + days(st.left) + ' left</b> in your free trial. Founding member price: <b>' + CFG.PRICE_PHP + '</b> (' + CFG.PRICE + '), locked in for life.';
+  }
+  el.classList.toggle('end', end);
+  el.classList.toggle('member', !!st.paid && !end);
+  $('#planTxt').innerHTML = txt;
+  btn.textContent = label; btn.hidden = !showBtn;
+  $('#subT').textContent = label === 'Renew' ? 'Renew your membership' : 'Become a founding member';
   el.hidden = false;
 }
 function subMsg() {
@@ -670,9 +699,10 @@ $('#subSend').onclick = async () => {
     subSent = true;
     notifyPayment({ name, ref, amt, unlocked: !!(data && data.unlocked) });
     if (data && data.unlocked) {
-      paidUntil = new Date(data.paid_until); paintPlan();
+      paidUntil = new Date(data.paid_until); pendingPay = true; paintPlan();
       $('#subOk').innerHTML = "✓ <b>Welcome, founding member!</b> Uploads are unlocked. We'll double-check your payment within 24 hours.";
     } else {
+      pendingPay = true; paintPlan();
       $('#subOk').innerHTML = "✓ <b>Thank you!</b> We got your payment details. We'll confirm it and unlock uploads as soon as possible, usually within a few hours.";
     }
     $('#subPay').hidden = true; $('#subDone').hidden = false;
