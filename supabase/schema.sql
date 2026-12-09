@@ -209,3 +209,19 @@ create policy "thumbs owner delete" on storage.objects for delete to authenticat
 alter table public.boards add column if not exists track_label text not null default 'Pool';
 alter table public.boards add column if not exists track_days int not null default 14;
 alter table public.boards add column if not exists track_on boolean not null default true;
+
+
+-- ---------- Subscriptions (trial and paid plans) ----------
+-- Each user gets a free trial from the day their account is created.
+-- When someone pays, add a row here (Table Editor) with their user_id and paid_until date.
+-- Users can only read their own row, never change it.
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users on delete cascade,
+  paid_until timestamptz not null,
+  note text,                              -- e.g. "GCash, founding member $5/mo"
+  updated_at timestamptz not null default now()
+);
+alter table public.subscriptions enable row level security;
+drop policy if exists "read own subscription" on public.subscriptions;
+create policy "read own subscription" on public.subscriptions for select to authenticated
+  using (user_id = auth.uid());

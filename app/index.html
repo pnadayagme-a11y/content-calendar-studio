@@ -233,6 +233,10 @@ span.cdone{cursor:default}
 .logo svg{width:32px;height:32px;flex:none}
 .logo b{font-weight:700}.logo i{font-style:normal;font-weight:500;color:var(--mute)}
 .appbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+.plan{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:14px}
+.plan p{margin:0;flex:1 1 240px}
+.plan .btn{height:38px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center}
+.plan.end{border-color:var(--acc);background:light-dark(#fff1f3,#2a141a)}
 .abr{font-size:13px;color:var(--mute);font-weight:600;border:1px solid var(--line);border-radius:20px;padding:4px 12px}
 .abr:empty{display:none}
 .bellw{position:relative;margin-left:auto}
@@ -329,6 +333,7 @@ span.cdone{cursor:default}
 
 <div class="wrap" id="app" hidden>
   <div class="appbar"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg2)"/><rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M14 13v6l5-3z" fill="#fff"/></svg><b>Content Calendar <i>Studio</i></b></span><span class="abr" id="abr"></span><div class="bellw" id="bellw" hidden><button class="bell" id="bell" type="button" aria-label="New comments" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bn" id="bellN" hidden></span></button><div class="bpanel" id="bpanel" hidden></div></div></div>
+  <div class="plan" id="plan" hidden><p id="planTxt"></p><a class="btn" id="planBtn" target="_blank" rel="noopener">Subscribe</a></div>
   <div class="cover" id="cover"><div class="cvb" id="cvb"><button id="cvDel" hidden>Remove</button><button id="cvBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="cvLbl">Add cover</span></button></div><input type="file" id="cvf" accept="image/*" hidden></div>
   <header class="prof">
     <button class="av" id="avBtn" aria-label="Change profile picture" title="Change profile picture"><span id="avImg"></span><i class="cam" id="avCam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button><input type="file" id="pfp" accept="image/*" hidden>
@@ -421,6 +426,9 @@ const CFG = {
   SUPABASE_KEY: 'sb_publishable_azN9GHSiPJjaK5y42m8aYw_r5KV7Mnw',
   GOOGLE_CLIENT_ID: '487790765834-vc24eb0hu2826d16lf5voes6oeqcd8me.apps.googleusercontent.com',
   DRIVE_SCOPE: 'https://www.googleapis.com/auth/drive.file',
+  TRIAL_DAYS: 7,
+  PRICE: '$5/month',            // founding member price, shown in the trial banner
+  BILLING_EMAIL: 'pnadayag.work@gmail.com',
 };
 const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 
@@ -486,6 +494,7 @@ async function loadOwner() {
   const pr = await sb.from('profiles').select('*').eq('id', user.id).single();
   if (pr.error) return fail('Could not load profile', pr.error);
   profile = pr.data;
+  await loadPlan();
   const bs = await sb.from('boards').select('*').order('created_at');
   if (bs.error) return fail('Could not load boards', bs.error);
   boards = bs.data;
@@ -515,6 +524,7 @@ async function loadBoard() {
 
 function showLogin() { $('#loading').hidden = true; $('#app').hidden = true; $('#login').hidden = false; }
 function showApp() {
+  paintPlan();
   $('#loading').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
   document.body.classList.toggle('is-client', !owner());
   $('#bbar').hidden = !owner(); $('#tPool').hidden = !owner() || !trk().on; $('#pby').hidden = owner(); $('#abr').textContent = owner() ? '' : 'Shared board'; $('#bellw').hidden = !owner(); if (owner()) startAlerts();
@@ -522,6 +532,38 @@ function showApp() {
   $('#avBtn').style.cursor = owner() ? '' : 'default';
   paintProfile(); paintBoards(); paintDrive(); render();
 }
+
+// ---------- Trial and subscription ----------
+// Trial starts when the account is created. To mark someone as paid, add a row in
+// Supabase > Table Editor > subscriptions with their user_id and a paid_until date.
+let paidUntil = null;
+async function loadPlan() {
+  try {
+    const { data, error } = await sb.from('subscriptions').select('paid_until').eq('user_id', user.id).maybeSingle();
+    if (!error && data) paidUntil = new Date(data.paid_until);
+  } catch (e) { console.warn('plan', e); }
+}
+function planState() {
+  const now = Date.now();
+  if (paidUntil && paidUntil.getTime() > now) return { paid: true };
+  const end = new Date(user.created_at).getTime() + CFG.TRIAL_DAYS * 864e5;
+  const left = Math.ceil((end - now) / 864e5);
+  return left > 0 ? { trial: true, left } : { ended: true };
+}
+const canUpload = () => !owner() || !planState().ended;
+function paintPlan() {
+  const el = $('#plan'); if (!el) return;
+  const st = planState();
+  if (!owner() || st.paid) { el.hidden = true; return; }
+  const mail = 'mailto:' + CFG.BILLING_EMAIL + '?subject=' + encodeURIComponent('Subscribe to Content Calendar Studio') + '&body=' + encodeURIComponent('Hi! I would like to subscribe at the founding member price.\n\nMy account email: ' + (user.email || '') + '\nPreferred payment (GCash, PayPal, Wise): ');
+  $('#planBtn').href = mail;
+  el.classList.toggle('end', !!st.ended);
+  $('#planTxt').innerHTML = st.ended
+    ? '<b>Your free trial has ended.</b> Subscribe to keep uploading. Your boards, videos and client links still work.'
+    : '<b>' + st.left + (st.left === 1 ? ' day' : ' days') + ' left</b> in your free trial. Founding member price: <b>' + CFG.PRICE + '</b>, locked in for life.';
+  el.hidden = false;
+}
+function lockedMsg() { toast('Your free trial has ended. Tap Subscribe at the top to keep uploading.'); paintPlan(); $('#plan').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
 // ---------- Login ----------
 let signUp = false;
@@ -749,6 +791,7 @@ async function setPub(p, v) {
 // ---------- Upload ----------
 async function addFiles(files, date, intoId) {
   if (!owner()) return;
+  if (!canUpload()) return lockedMsg();
   const vids = [...files].filter(isVideo);
   if (!vids.length) return toast('Please choose a video file.');
   if (!tokValid()) { toast('Click "Connect Google Drive" first, then upload again.'); $('#drv').focus(); return; }
@@ -1217,7 +1260,7 @@ V.addEventListener('click', async e => {
   const dm = e.target.closest('[data-dmenu]');
   if (dm && owner()) { openDayMenu(dm.dataset.dmenu); return; }
   const u = e.target.closest('[data-up]');
-  if (u && owner()) { if (!tokValid()) { try { await connectDrive(); toast('Drive connected. Tap Upload again to pick your video.', true); } catch (err) {} return; } upDate = u.dataset.up; upInto = u.dataset.into || null; $('#file').click(); return; }
+  if (u && owner()) { if (!canUpload()) return lockedMsg(); if (!tokValid()) { try { await connectDrive(); toast('Drive connected. Tap Upload again to pick your video.', true); } catch (err) {} return; } upDate = u.dataset.up; upInto = u.dataset.into || null; $('#file').click(); return; }
   if (e.target.closest('select,input,textarea')) return;
   const o = e.target.closest('[data-open]'); if (o) openPost(o.dataset.open);
 });

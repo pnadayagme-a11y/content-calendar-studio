@@ -21,3 +21,12 @@ A content calendar for video editors. Upload videos straight to Google Drive, tr
 5. **Sign in with Google:** in that same Google client, add `https://jkpztwzggvvlazxlzkuq.supabase.co/auth/v1/callback` under Authorized redirect URIs. Then in Supabase > Authentication > Sign In / Providers > Google, turn it on and paste the Google Client ID and Client secret. In Supabase > Authentication > URL Configuration, add `<Vercel URL>/app/` to Redirect URLs.
 
 The Supabase URL, publishable key and Google Client ID live at the top of the script in `index.html`. They are safe to be public. Never put a Supabase secret/service_role key or the Google client secret in this repo.
+
+## Trial and payments
+
+- Every new account gets a 7-day free trial (change `TRIAL_DAYS` and `PRICE` at the top of the script in `app/index.html`).
+- After the trial, uploads are locked. Boards, videos and client links keep working.
+- The **Subscribe** button emails `BILLING_EMAIL`. After the user pays (GCash, PayPal, Wise), mark them as paid in Supabase:
+  1. Authentication > Users: copy the user's **UID**.
+  2. Table Editor > `subscriptions` > Insert row: `user_id` = that UID, `paid_until` = the date their payment covers (e.g. one month from today), `note` = how they paid.
+  3. To renew, edit `paid_until` to the next date.
