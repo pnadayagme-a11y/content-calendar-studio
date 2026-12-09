@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Content Calendar Studio: one link for every video approval</title>
-<meta name="description" content="A content calendar for video editors and VAs. Upload to your own Google Drive, share one private link per client, and get approvals and comments in one place.">
+<meta name="description" content="A content calendar customized to each client, for content creators and social media managers. Upload to your own Google Drive, share one private link per client, and get approvals and comments in one place.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
@@ -26,6 +26,7 @@ nav{display:flex;gap:10px;align-items:center}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.p:hover{filter:brightness(1.08)}.btn:hover{border-color:#3a4150}
 .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:56px 0 72px}
+.tag{font-size:clamp(19px,2vw,22px);color:var(--mute);margin:-6px 0 14px}
 .kick{display:inline-block;font-size:14px;font-weight:600;color:var(--acc2);letter-spacing:.04em;text-transform:uppercase;margin-bottom:14px}
 h1{font-size:clamp(36px,5vw,58px);line-height:1.05;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
 h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -88,8 +89,9 @@ footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
   <main>
     <div class="hero">
       <div>
-        <span class="kick">For video editors and VAs</span>
-        <h1>Stop chasing approvals in <em>Messenger.</em></h1>
+        <span class="kick">For content creators and social media managers</span>
+        <h1>Stop waiting for approvals in <em>Google Sheets.</em></h1>
+        <p class="tag">A content calendar customized to each client.</p>
         <p class="lead">One private link per client. They watch the video, comment and approve it, right on a content calendar. Your videos stay in your own Google Drive.</p>
         <div class="cta"><a class="btn p" href="/app/?signup">Create your free board</a><a class="btn" href="#how">See how it works</a></div>
         <p class="note">14-day free trial. No card needed.</p>
