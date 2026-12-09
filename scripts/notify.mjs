@@ -126,6 +126,7 @@ ${T.lines.map(l => Array.isArray(l)
 }
 
 async function main() {
+  if (!process.env.SUPABASE_SERVICE_KEY || !process.env.GMAIL_APP_PASSWORD) { console.log('Not set up yet: add the SUPABASE_SERVICE_KEY, GMAIL_USER and GMAIL_APP_PASSWORD secrets. Skipping.'); return; }
   const { createClient } = await import('@supabase/supabase-js');
   const nodemailer = (await import('nodemailer')).default;
   const env = k => { const v = process.env[k]; if (!v) throw new Error('Missing ' + k); return v; };
