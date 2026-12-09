@@ -17,6 +17,6 @@ A content calendar for video editors. Upload videos straight to Google Drive, tr
 1. **Supabase:** open SQL Editor > New query, paste `supabase/schema.sql`, click Run.
 2. **Supabase auth:** Authentication > URL Configuration > set Site URL to the Vercel URL.
 3. **Vercel:** import this repo. Framework preset: Other. No build command.
-4. **Google Cloud:** Clients > Faniah Video Board Web > Authorized JavaScript origins > add the Vercel URL (https, no trailing slash).
+4. **Google Cloud:** Google Auth Platform > Clients > Content Calendar Studio Web > Authorized JavaScript origins > add the Vercel URL (https, no trailing slash).
 
 The Supabase URL, publishable key and Google Client ID live at the top of the script in `index.html`. They are safe to be public. Never put a Supabase secret/service_role key or the Google client secret in this repo.
