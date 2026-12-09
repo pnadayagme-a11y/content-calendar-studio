@@ -44,11 +44,12 @@ button{cursor:pointer}
 .pinfo h1{margin:0;font-size:28px;line-height:1.1}
 .stats{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0 2px;color:var(--mute)}.stats b{color:var(--ink)}
 .bio{margin:0;color:var(--mute)}
-.tabs{display:flex;justify-content:center;gap:40px;margin:6px 0 14px}
+.tabs{display:flex;justify-content:center;gap:40px;margin:0;padding:6px 0 14px}
 .tabs button{background:none;border:0;border-top:2px solid transparent;padding:12px 4px;color:var(--mute);font-weight:600;display:flex;gap:8px;align-items:center;min-height:44px}
 .tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .tabs svg{width:18px;height:18px}
-.calhead{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;position:sticky;top:var(--s2,0px);z-index:5;background:var(--bg);padding:10px 0;transition:box-shadow .2s}
+.calhead.stuck{box-shadow:0 8px 16px -12px rgba(0,0,0,.55);border-bottom:1px solid var(--line)}
 .calhead h2{margin:0 auto 0 0;font-size:26px}
 .rnd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:20px}
 .btn{height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600}
@@ -206,7 +207,9 @@ span.cdone{cursor:default}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ---- backend version additions ---- */
 [hidden]{display:none!important}
-.bbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 4px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.bbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 4px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);position:sticky;top:0;z-index:7;box-shadow:0 -14px 0 var(--bg)}
+.tabs{position:sticky;top:var(--s1,0px);z-index:6;background:var(--bg)}
+@media(max-width:760px){.bbar{position:static;box-shadow:none}}
 .bbar label{font-size:13px;color:var(--mute);font-weight:600}
 .bbar select{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-weight:600;max-width:240px}
 .bbar .btn{height:40px;font-size:14px}
@@ -326,7 +329,7 @@ span.cdone{cursor:default}
   .pinfo{flex-basis:100%}
   .pinfo h1,.pinfo h1 .ed{font-size:22px}
   .stats{gap:4px 14px;font-size:14px}
-  .tabs{gap:18px;margin:4px 0 10px}
+  .tabs{gap:18px;margin:0;padding:4px 0 10px}
   .calhead{flex-wrap:nowrap;gap:6px}.calhead h2{font-size:20px}
   .calhead .rnd{width:40px;height:40px;flex:none}.calhead .btn{height:40px;padding:0 12px}
   .calwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px 8px}
@@ -1488,8 +1491,24 @@ function paintGs() {
     }
   });
 }
+// Month bar stays on top while scrolling the calendar; add a soft shadow once it is stuck.
+// The board buttons, tabs and month bar stay on top while scrolling (on phones only the tabs and month bar,
+// to save space). --s1 / --s2 are the heights stacked above the tabs and the month bar.
+let stackTop = 0;
+function measureStack() {
+  const bb = $('#bbar'), tb = document.querySelector('.tabs');
+  const s1 = bb && !bb.hidden && getComputedStyle(bb).position === 'sticky' ? bb.offsetHeight : 0;
+  const s2 = s1 + (tb ? tb.offsetHeight : 0);
+  document.documentElement.style.setProperty('--s1', s1 + 'px');
+  document.documentElement.style.setProperty('--s2', s2 + 'px');
+  stackTop = s2; markStuck();
+}
+function markStuck() { const h = document.querySelector('.calhead'); if (h) h.classList.toggle('stuck', scrollY > 0 && h.getBoundingClientRect().top <= stackTop + 0.5); }
+addEventListener('scroll', markStuck, { passive: true });
+addEventListener('resize', measureStack);
+if (window.ResizeObserver) { const ro = new ResizeObserver(measureStack); queueMicrotask(() => { ['#bbar', '.tabs'].forEach(q => { const el = document.querySelector(q); if (el) ro.observe(el); }); }); }
 function render() {
-  paintGs();
+  paintGs(); requestAnimationFrame(measureStack);
   $('#cnt').textContent = posts.filter(p => p.drive_file_id).length;
   $('#cOk').textContent = posts.filter(p => p.status === 'approved').length;
   $('#cRev').textContent = posts.filter(p => p.status === 'revision').length;
@@ -1523,9 +1542,15 @@ function renderCal() {
   html += '</div><div class="legend"><span><i style="background:#3b82f6"></i>For approval</span><span><i style="background:#16a34a"></i>Approved</span><span><i style="background:#f97316"></i>Needs revision</span><span><i style="background:#0b7a66"></i>Published</span><span>Tap a video to open</span></div>';
   if (!owner() && !posts.some(p => p.date.startsWith(ym))) html += '<p class="calnone">No videos this month yet.</p>';
   $('#view').innerHTML = html + '</div>';
-  $('#prev').onclick = () => { calM = new Date(y, m - 1, 1); render(); };
-  $('#next').onclick = () => { calM = new Date(y, m + 1, 1); render(); };
-  $('#now').onclick = () => { calM = new Date(); render(); };
+  // When the month bar is stuck at the top, jump to the first week of the new month
+  const goMonth = d => {
+    const v = $('#view'), stuck = v && v.getBoundingClientRect().top < stackTop - 1;
+    calM = d; render();
+    if (stuck) scrollTo({ top: $('#view').getBoundingClientRect().top + scrollY - stackTop });
+  };
+  $('#prev').onclick = () => goMonth(new Date(y, m - 1, 1));
+  $('#next').onclick = () => goMonth(new Date(y, m + 1, 1));
+  $('#now').onclick = () => goMonth(new Date());
 }
 function renderGrid() {
   const v = $('#view');
