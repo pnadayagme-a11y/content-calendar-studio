@@ -261,6 +261,9 @@ span.cdone{cursor:default}
 .bn{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b5c;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg,#fff)}
 .bpanel{position:absolute;right:0;top:50px;width:340px;max-width:calc(100vw - 24px);max-height:70vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);z-index:40}
 .bph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.bph span{white-space:nowrap}
+.bph .bacts{display:flex;gap:4px;align-items:center}
+#bSnd{color:var(--mute)!important}
 .bph button{border:0;background:none;color:#ff3b5c;font-weight:600;font-size:13px;cursor:pointer;padding:4px}
 .bitem{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 14px;cursor:pointer;font:inherit;color:inherit}
 .bitem:hover{background:rgba(255,59,92,.05)}
@@ -1504,7 +1507,28 @@ $('#mDel').onclick = async () => {
 
 // ---------- New comment alerts (owner only) ----------
 // Remembers on this device what the editor has already seen. Checks for client comments every 30 seconds while the board is open.
-let unread = [], seenMem = null, alertT = null;
+let unread = [], seenMem = null, alertT = null, heard = null;
+
+// ---------- Notification sound ----------
+// A short two-note chime made in the browser (no audio file). Browsers only allow sound
+// after the person has clicked or tapped the page once, so the sound is unlocked on the first tap.
+let actx = null;
+const soundOn = () => { try { return localStorage.getItem('ccs-sound') !== 'off'; } catch (e) { return true; } };
+function unlockSound() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, unlockSound, { passive: true }));
+function ding() {
+  if (!soundOn() || !actx) return;
+  try {
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime;
+    [[880, 0], [1320, 0.12]].forEach(([f, d]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5);
+      o.connect(g); g.connect(actx.destination); o.start(t + d); o.stop(t + d + 0.55);
+    });
+  } catch (e) {}
+}
 const baseTitle = document.title;
 const tms = t => Date.parse(t) || 0;
 function seen() {
@@ -1540,7 +1564,7 @@ function paintBell() {
   if (!$('#bpanel').hidden) paintPanel();
 }
 function paintPanel() {
-  let h = '<div class="bph"><span>New comments</span>' + (unread.length ? '<button type="button" id="bAll">Mark all as read</button>' : '') + '</div>';
+  let h = '<div class="bph"><span>New comments</span><span class="bacts"><button type="button" id="bSnd" title="Notification sound" aria-label="Notification sound'+ (soundOn() ? ' on' : ' off') +'">' + (soundOn() ? '🔔 On' : '🔕 Off') + '</button>' + (unread.length ? '<button type="button" id="bAll">Mark all as read</button>' : '') + '</span></div>';
   h += unread.length ? unread.map(c => {
     const b = boards.find(x => x.id === c.posts?.board_id);
     return '<button type="button" class="bitem" data-bc="' + esc(c.post_id) + '" data-bb="' + esc(c.posts?.board_id || '') + '" data-bd="' + esc(c.posts?.date || '') + '"><b>' + esc(c.by_name) + '</b>' +
@@ -1549,6 +1573,7 @@ function paintPanel() {
   }).join('') : '<div class="bnone">You’re all caught up. New client comments will show here.</div>';
   $('#bpanel').innerHTML = h;
   if ($('#bAll')) $('#bAll').onclick = e => { e.stopPropagation(); markAll(); };
+  $('#bSnd').onclick = e => { e.stopPropagation(); const on = !soundOn(); try { localStorage.setItem('ccs-sound', on ? 'on' : 'off'); } catch (err) {} unlockSound(); if (on) ding(); paintPanel(); };
   $('#bpanel').querySelectorAll('[data-bc]').forEach(el => el.onclick = () => goComment(el.dataset.bc, el.dataset.bb, el.dataset.bd));
 }
 function togglePanel(open) {
@@ -1573,6 +1598,10 @@ async function checkComments() {
     .eq('from_owner', false).gt('created_at', seen().since).order('created_at', { ascending: false }).limit(100);
   if (error || !data) return;
   unread = data.filter(isNew);
+  // Play the chime when a client comment arrives that we have not seen before (not on first load)
+  const ids = new Set(unread.map(c => c.id));
+  if (heard && unread.some(c => !heard.has(c.id))) ding();
+  heard = ids;
   // Add any new comments to the board that is open, so counts stay right without a reload
   let changed = false;
   for (const c of data) {
@@ -1590,7 +1619,7 @@ function startAlerts() {
   $('#bpanel').onclick = e => e.stopPropagation();
   document.addEventListener('click', () => { if (!$('#bpanel').hidden) togglePanel(false); });
   checkComments();
-  alertT = setInterval(() => { if (document.visibilityState === 'visible') checkComments(); }, 30000);
+  alertT = setInterval(checkComments, 30000); // keeps checking in a background tab too, so the chime can play
 }
 
 // Refresh when coming back to the tab, to pick up client comments and approvals
