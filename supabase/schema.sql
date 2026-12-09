@@ -80,6 +80,9 @@ alter table public.comments    enable row level security;
 alter table public.day_entries enable row level security;
 alter table public.pools       enable row level security;
 
+-- Signed-in users reach their own rows (RLS below decides which). Clients without login only use the functions further down.
+grant select, insert, update, delete on public.profiles, public.boards, public.posts, public.comments, public.day_entries, public.pools to authenticated;
+
 drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles for all to authenticated
   using (id = auth.uid()) with check (id = auth.uid());
