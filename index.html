@@ -58,6 +58,9 @@ h2{font-size:clamp(28px,3.4vw,38px);letter-spacing:-.02em;margin:0 0 10px;line-h
 .card .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--soft);margin-bottom:14px;font-size:20px}
 .card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--mute);font-size:16px}
 .contact a.card{text-decoration:none;color:inherit;transition:border-color .15s}.contact a.card:hover{border-color:var(--acc)}.contact a.card p{color:var(--ink);word-break:break-word}
+.grid.four{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.grid.four{grid-template-columns:1fr}}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .steps .card h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px;margin-right:10px}
 .drive{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
@@ -142,7 +145,7 @@ footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
     <section id="contact" aria-labelledby="ct">
       <h2 id="ct">Contact us</h2>
       <p class="sub">Questions about your board, payments or your account? Send us a message and we'll get back to you, usually within the day.</p>
-      <div class="grid contact">
+      <div class="grid contact four">
         <a class="card" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=contentcalendarstudio2026@gmail.com&amp;su=Content%20Calendar%20Studio%20question" target="_blank" rel="noopener">
           <div class="ic" aria-hidden="true">✉️</div>
           <h3>Email</h3>
@@ -152,6 +155,11 @@ footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
           <div class="ic" aria-hidden="true">📱</div>
           <h3>Call or text</h3>
           <p>0935 126 5931</p>
+        </a>
+        <a class="card" href="https://www.facebook.com/profile.php?id=61597414589030" target="_blank" rel="noopener">
+          <div class="ic" aria-hidden="true">💬</div>
+          <h3>Facebook</h3>
+          <p>Message us on our Facebook page</p>
         </a>
         <div class="card">
           <div class="ic" aria-hidden="true">🕘</div>
@@ -170,7 +178,7 @@ footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
 
   <footer>
     <span>© 2026 Content Calendar Studio</span>
-    <nav><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a><a href="#contact">Contact</a></nav>
+    <nav><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a><a href="https://www.facebook.com/profile.php?id=61597414589030" target="_blank" rel="noopener">Facebook</a><a href="#contact">Contact</a></nav>
   </footer>
 </div>
 </body>
