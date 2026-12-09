@@ -24,7 +24,7 @@ The Supabase URL, publishable key and Google Client ID live at the top of the sc
 
 ## Trial and payments
 
-- Every new account gets a 7-day free trial (change `TRIAL_DAYS` and `PRICE` at the top of the script in `app/index.html`).
+- Every new account gets a 14-day free trial (change `TRIAL_DAYS` and `PRICE` at the top of the script in `app/index.html`).
 - After the trial, uploads are locked. Boards, videos and client links keep working.
 - The **Subscribe** button emails `BILLING_EMAIL`. After the user pays (GCash, PayPal, Wise), mark them as paid in Supabase:
   1. Authentication > Users: copy the user's **UID**.
