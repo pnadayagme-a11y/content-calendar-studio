@@ -49,6 +49,15 @@ button{cursor:pointer}
 .tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .tabs svg{width:18px;height:18px}
 .calhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;position:sticky;top:var(--s2,0px);z-index:5;background:var(--bg);padding:10px 0;transition:box-shadow .2s}
+.dbox.cu .cuo{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.dbox.cu .cuo input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--acc)}
+.dbox.cu .cuo b{display:block;color:var(--ink)}
+.dbox.cu .cut{align-items:center;cursor:default}.dbox.cu .cut span{flex:1}.dbox.cu .cut .btn{height:36px;padding:0 14px}
+.dbox.cu .cuo small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
+/* Parts a board can hide (Customize) */
+.no-status select.pill,.no-status .pill.static,.no-status .stats span:not(:first-child){display:none!important}
+.no-notes textarea.note,.no-notes .vbox p.ro,.no-notes .capbox{display:none!important}
+.no-comments #feed,.no-comments #cForm,.no-comments .cc{display:none!important}
 .calhead.stuck{box-shadow:0 8px 16px -12px rgba(0,0,0,.55);border-bottom:1px solid var(--line)}
 .calhead h2{margin:0 auto 0 0;font-size:26px}
 .rnd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:20px}
@@ -402,7 +411,8 @@ span.cdone{cursor:default}
     <label for="bSel">Board</label><select id="bSel"></select>
     <button class="btn ghost" id="bNew">+ New board</button>
     <button class="btn ghost" id="bRen">Rename</button>
-    <button class="btn ghost" id="bTrack">Tracking</button>
+    <button class="btn ghost" id="bTrack" hidden>Tracking</button>
+    <button class="btn ghost" id="bCust">Customize</button>
     <button class="btn" id="bLink">Copy client link</button>
     <button class="btn ghost" id="hUndo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
     <button class="btn ghost" id="hRedo" disabled title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
@@ -520,6 +530,18 @@ span.cdone{cursor:default}
     </div>
     <div class="dmb"><button class="btn" id="tmSave">Save</button></div>
     <button class="btn ghost" id="tmX">Cancel</button>
+  </div>
+</div>
+<div class="modal" id="cuMenu" role="dialog" aria-modal="true" aria-labelledby="cuT">
+  <div class="dbox cu">
+    <h3 id="cuT">Customize this board</h3>
+    <p>Show only what this client needs. Turned off parts are hidden on your board and on the client link. Nothing is deleted, so you can turn them back on anytime.</p>
+    <label class="cuo"><input type="checkbox" id="cuStatus"><span><b>Approval and posting status</b><small>For approval, Approved, Needs revision, Scheduled, Posted. Turn off if this client just watches and comments.</small></span></label>
+    <label class="cuo"><input type="checkbox" id="cuComments"><span><b>Comments</b><small>Your client can leave comments on each video. Turn off for a view-only link.</small></span></label>
+    <label class="cuo"><input type="checkbox" id="cuNotes"><span><b>Notes and captions</b><small>The note or caption under each video and day.</small></span></label>
+    <div class="cuo cut"><span><b>Tracking</b><small id="cuTrk"></small></span><button type="button" class="btn ghost" id="cuTrack">Edit</button></div>
+    <div class="dmb"><button class="btn" id="cuSave">Save</button></div>
+    <button class="btn ghost" id="cuX">Cancel</button>
   </div>
 </div>
 <datalist id="poolNames"></datalist>
@@ -1346,6 +1368,32 @@ $('#tmSave').onclick = async () => {
 };
 $('#bTrack').onclick = () => openTrack();
 
+// ---------- Customize: show or hide parts of a board per client ----------
+function bset() { const b = board || {}; return { status: b.show_status !== false, comments: b.show_comments !== false, notes: b.show_notes !== false }; }
+function applyBoardView() {
+  const c = bset(), r = document.body.classList;
+  r.toggle('no-status', !c.status); r.toggle('no-comments', !c.comments); r.toggle('no-notes', !c.notes);
+}
+function openCust() {
+  const c = bset(), t = trk(); $('#cuStatus').checked = c.status; $('#cuComments').checked = c.comments; $('#cuNotes').checked = c.notes;
+  $('#cuTrk').textContent = t.on ? 'On: tag each video with a ' + t.lc + ' and get warned when it repeats too soon.' : 'Off. Turn on to tag videos (pool, product, property…).';
+  $('#cuMenu').classList.add('on');
+}
+const closeCust = () => $('#cuMenu').classList.remove('on');
+$('#bCust').onclick = openCust; $('#cuX').onclick = closeCust;
+$('#cuTrack').onclick = () => { closeCust(); openTrack(); };
+$('#cuMenu').addEventListener('click', e => { if (e.target.id === 'cuMenu') closeCust(); });
+$('#cuSave').onclick = async () => {
+  const upd = { show_status: $('#cuStatus').checked, show_comments: $('#cuComments').checked, show_notes: $('#cuNotes').checked };
+  $('#cuSave').disabled = true;
+  const { error } = await sb.from('boards').update(upd).eq('id', board.id);
+  $('#cuSave').disabled = false;
+  if (error) return fail('Could not save these settings', error);
+  Object.assign(board, upd); closeCust(); render();
+  const off = [!upd.show_status && 'status', !upd.show_comments && 'comments', !upd.show_notes && 'notes'].filter(Boolean);
+  toast(off.length ? 'Saved. Hidden on this board: ' + off.join(', ') + '.' : 'Saved. Everything is shown on this board.', true);
+};
+
 // ---------- Pools ----------
 function uses() {
   const a = [];
@@ -1508,7 +1556,7 @@ addEventListener('scroll', markStuck, { passive: true });
 addEventListener('resize', measureStack);
 if (window.ResizeObserver) { const ro = new ResizeObserver(measureStack); queueMicrotask(() => { ['#bbar', '.tabs'].forEach(q => { const el = document.querySelector(q); if (el) ro.observe(el); }); }); }
 function render() {
-  paintGs(); requestAnimationFrame(measureStack);
+  applyBoardView(); paintGs(); requestAnimationFrame(measureStack);
   $('#cnt').textContent = posts.filter(p => p.drive_file_id).length;
   $('#cOk').textContent = posts.filter(p => p.status === 'approved').length;
   $('#cRev').textContent = posts.filter(p => p.status === 'revision').length;
