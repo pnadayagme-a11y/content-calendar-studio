@@ -1,0 +1,208 @@
+-- Faniah Video Board: database setup
+-- Paste this whole file into Supabase > SQL Editor > New query, then click Run.
+-- Safe to run more than once.
+
+create extension if not exists pgcrypto;
+
+-- ---------- Tables ----------
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  display_name text not null default '',
+  bio text not null default 'Video editor · content calendar',
+  avatar text,            -- small JPEG data URL
+  cover text,             -- JPEG data URL
+  drive_root_id text,     -- "Video Board" folder in the owner's Google Drive
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.boards (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null check (char_length(name) between 1 and 80),
+  share_token text not null unique default encode(gen_random_bytes(16), 'hex'),
+  drive_folder_id text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.posts (
+  id uuid primary key default gen_random_uuid(),
+  board_id uuid not null references public.boards on delete cascade,
+  date date not null,
+  caption text not null default '',
+  status text not null default 'pending' check (status in ('pending','approved','revision')),
+  pub text not null default '' check (pub in ('','scheduled','published')),
+  label text not null default '',
+  drive_file_id text,
+  file_name text,
+  mime text,
+  thumb_path text,
+  added timestamptz not null default now()
+);
+create index if not exists posts_board_idx on public.posts (board_id, date);
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.posts on delete cascade,
+  by_name text not null check (char_length(by_name) between 1 and 60),
+  body text not null check (char_length(body) between 1 and 2000),
+  from_owner boolean not null default false,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.comments add column if not exists done boolean not null default false;
+create index if not exists comments_post_idx on public.comments (post_id, created_at);
+
+create table if not exists public.day_entries (
+  board_id uuid not null references public.boards on delete cascade,
+  date date not null,
+  note text not null default '',
+  status text not null default 'pending' check (status in ('pending','approved','revision')),
+  pub text not null default '' check (pub in ('','scheduled','published')),
+  label text not null default '',
+  primary key (board_id, date)
+);
+
+create table if not exists public.pools (
+  id uuid primary key default gen_random_uuid(),
+  board_id uuid not null references public.boards on delete cascade,
+  name text not null check (char_length(name) between 1 and 120),
+  created_at timestamptz not null default now()
+);
+create index if not exists pools_board_idx on public.pools (board_id);
+
+-- ---------- Security: owners see only their own data ----------
+
+alter table public.profiles    enable row level security;
+alter table public.boards      enable row level security;
+alter table public.posts       enable row level security;
+alter table public.comments    enable row level security;
+alter table public.day_entries enable row level security;
+alter table public.pools       enable row level security;
+
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile" on public.profiles for all to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "own boards" on public.boards;
+create policy "own boards" on public.boards for all to authenticated
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+drop policy if exists "own posts" on public.posts;
+create policy "own posts" on public.posts for all to authenticated
+  using (exists (select 1 from public.boards b where b.id = board_id and b.owner_id = auth.uid()))
+  with check (exists (select 1 from public.boards b where b.id = board_id and b.owner_id = auth.uid()));
+
+drop policy if exists "own comments" on public.comments;
+create policy "own comments" on public.comments for all to authenticated
+  using (exists (select 1 from public.posts p join public.boards b on b.id = p.board_id
+                 where p.id = post_id and b.owner_id = auth.uid()))
+  with check (exists (select 1 from public.posts p join public.boards b on b.id = p.board_id
+                 where p.id = post_id and b.owner_id = auth.uid()));
+
+drop policy if exists "own days" on public.day_entries;
+create policy "own days" on public.day_entries for all to authenticated
+  using (exists (select 1 from public.boards b where b.id = board_id and b.owner_id = auth.uid()))
+  with check (exists (select 1 from public.boards b where b.id = board_id and b.owner_id = auth.uid()));
+
+drop policy if exists "own pools" on public.pools;
+create policy "own pools" on public.pools for all to authenticated
+  using (exists (select 1 from public.boards b where b.id = board_id and b.owner_id = auth.uid()))
+  with check (exists (select 1 from public.boards b where b.id = board_id and b.owner_id = auth.uid()));
+
+-- ---------- Client link: no login, only through these functions ----------
+
+create or replace function public.client_board(p_token text)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare b public.boards;
+begin
+  select * into b from public.boards where share_token = p_token;
+  if not found then return null; end if;
+  return json_build_object(
+    'board', json_build_object('id', b.id, 'name', b.name),
+    'owner', (select json_build_object('display_name', pr.display_name, 'bio', pr.bio, 'avatar', pr.avatar, 'cover', pr.cover)
+              from public.profiles pr where pr.id = b.owner_id),
+    'posts', coalesce((
+      select json_agg(json_build_object(
+        'id', p.id, 'date', p.date, 'caption', p.caption, 'status', p.status, 'pub', p.pub,
+        'drive_file_id', p.drive_file_id, 'file_name', p.file_name, 'thumb_path', p.thumb_path, 'added', p.added,
+        'comments', coalesce((select json_agg(json_build_object('id', c.id, 'by_name', c.by_name, 'body', c.body,
+                       'from_owner', c.from_owner, 'done', c.done, 'created_at', c.created_at) order by c.created_at)
+                     from public.comments c where c.post_id = p.id), '[]'::json)
+      ) order by p.date, p.added)
+      from public.posts p where p.board_id = b.id), '[]'::json),
+    'days', coalesce((
+      select json_agg(json_build_object('date', d.date, 'note', d.note, 'status', d.status, 'pub', d.pub))
+      from public.day_entries d where d.board_id = b.id), '[]'::json)
+  );
+end $$;
+
+create or replace function public.client_add_comment(p_token text, p_post uuid, p_by text, p_body text)
+returns json language plpgsql security definer set search_path = public as $$
+declare c public.comments;
+begin
+  if not exists (select 1 from public.posts p join public.boards b on b.id = p.board_id
+                 where p.id = p_post and b.share_token = p_token) then
+    raise exception 'not allowed';
+  end if;
+  insert into public.comments (post_id, by_name, body, from_owner)
+  values (p_post, left(btrim(p_by), 60), left(btrim(p_body), 2000), false)
+  returning * into c;
+  return json_build_object('id', c.id, 'by_name', c.by_name, 'body', c.body, 'from_owner', c.from_owner, 'created_at', c.created_at);
+end $$;
+
+create or replace function public.client_set_status(p_token text, p_post uuid, p_status text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_status not in ('pending','approved','revision') then raise exception 'bad status'; end if;
+  update public.posts p set status = p_status
+  from public.boards b
+  where p.id = p_post and b.id = p.board_id and b.share_token = p_token;
+  if not found then raise exception 'not allowed'; end if;
+end $$;
+
+revoke all on function public.client_board(text) from public;
+revoke all on function public.client_add_comment(text, uuid, text, text) from public;
+revoke all on function public.client_set_status(text, uuid, text) from public;
+grant execute on function public.client_board(text) to anon, authenticated;
+grant execute on function public.client_add_comment(text, uuid, text, text) to anon, authenticated;
+grant execute on function public.client_set_status(text, uuid, text) to anon, authenticated;
+
+create or replace function public.client_set_pub(p_token text, p_post uuid, p_pub text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_pub not in ('','scheduled','published') then raise exception 'bad value'; end if;
+  update public.posts p set pub = p_pub
+  from public.boards b
+  where p.id = p_post and b.id = p.board_id and b.share_token = p_token;
+  if not found then raise exception 'not allowed'; end if;
+end $$;
+revoke all on function public.client_set_pub(text, uuid, text) from public;
+grant execute on function public.client_set_pub(text, uuid, text) to anon, authenticated;
+
+-- ---------- Thumbnail previews (small images, public) ----------
+
+insert into storage.buckets (id, name, public) values ('thumbs', 'thumbs', true)
+on conflict (id) do nothing;
+
+drop policy if exists "thumbs owner write" on storage.objects;
+create policy "thumbs owner write" on storage.objects for insert to authenticated
+  with check (bucket_id = 'thumbs' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "thumbs owner read" on storage.objects;
+create policy "thumbs owner read" on storage.objects for select to authenticated
+  using (bucket_id = 'thumbs' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "thumbs owner update" on storage.objects;
+create policy "thumbs owner update" on storage.objects for update to authenticated
+  using (bucket_id = 'thumbs' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "thumbs owner delete" on storage.objects;
+create policy "thumbs owner delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'thumbs' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Lets each board choose what it tracks (Pool, Property, Product...) and its reuse rule.
+-- Existing boards keep Pool and 2 weeks. Safe to run more than once.
+alter table public.boards add column if not exists track_label text not null default 'Pool';
+alter table public.boards add column if not exists track_days int not null default 14;
+alter table public.boards add column if not exists track_on boolean not null default true;
