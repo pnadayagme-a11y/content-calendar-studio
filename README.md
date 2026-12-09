@@ -30,3 +30,11 @@ The Supabase URL, publishable key and Google Client ID live at the top of the sc
   1. Authentication > Users: copy the user's **UID**.
   2. Table Editor > `subscriptions` > Insert row: `user_id` = that UID, `paid_until` = the date their payment covers (e.g. one month from today), `note` = how they paid.
   3. To renew, edit `paid_until` to the next date.
+
+### Instant unlock (trust first, check later)
+
+- The Subscribe popup asks for sender name, reference number and a receipt screenshot.
+- On submit, the user is unlocked right away for 30 days.
+- Check **Table Editor > payment_requests** against your BPI app. Receipts are in **Storage > receipts**.
+- Set `status` to `approved` if it matches, or `rejected` if not. Rejecting removes the 30 days.
+- A user with a payment still `pending` or `rejected` does not get another instant unlock.

@@ -247,3 +247,67 @@ create policy "insert own payment request" on public.payment_requests for insert
 drop policy if exists "read own payment requests" on public.payment_requests;
 create policy "read own payment requests" on public.payment_requests for select to authenticated
   using (user_id = auth.uid());
+
+
+-- ---------- Instant unlock on payment (trust first, check later) ----------
+-- When a user submits a payment, they are unlocked right away for 30 days.
+-- Check each row in payment_requests against your bank app, then set status to
+-- 'approved' or 'rejected'. Rejecting takes the 30 days away again.
+-- A user who has any payment not yet approved does not get another instant unlock.
+alter table public.payment_requests add column if not exists sender_name text;
+alter table public.payment_requests add column if not exists receipt_path text;
+alter table public.payment_requests add column if not exists status text not null default 'pending';
+alter table public.payment_requests drop constraint if exists payment_requests_status_check;
+alter table public.payment_requests add constraint payment_requests_status_check check (status in ('pending', 'approved', 'rejected'));
+create unique index if not exists payment_requests_reference_key on public.payment_requests (lower(reference));
+drop policy if exists "insert own payment request" on public.payment_requests;
+
+create or replace function public.submit_payment(p_reference text, p_sender text, p_receipt text, p_amount text, p_method text)
+returns json language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  trusted boolean;
+  v_until timestamptz;
+begin
+  if uid is null then raise exception 'Please sign in again.'; end if;
+  p_reference := trim(coalesce(p_reference, ''));
+  p_sender := trim(coalesce(p_sender, ''));
+  if char_length(p_reference) not between 4 and 60 then raise exception 'Please check your reference number.'; end if;
+  if char_length(p_sender) not between 2 and 80 then raise exception 'Please type the sender name.'; end if;
+  if coalesce(p_receipt, '') not like uid::text || '/%' then raise exception 'Please attach your receipt.'; end if;
+  if exists (select 1 from payment_requests where lower(reference) = lower(p_reference)) then
+    raise exception 'That reference number was already used.';
+  end if;
+  select not exists (select 1 from payment_requests where user_id = uid and status <> 'approved') into trusted;
+  insert into payment_requests (user_id, email, reference, sender_name, receipt_path, amount, method)
+  values (uid, coalesce((select email from auth.users where id = uid), ''), p_reference, p_sender, p_receipt, p_amount, p_method);
+  if trusted then
+    insert into subscriptions (user_id, paid_until, note) values (uid, now() + interval '30 days', 'auto: check payment')
+    on conflict (user_id) do update
+      set paid_until = greatest(subscriptions.paid_until, now()) + interval '30 days', note = 'auto: check payment', updated_at = now()
+    returning paid_until into v_until;
+  end if;
+  return json_build_object('unlocked', trusted, 'paid_until', v_until);
+end $$;
+revoke all on function public.submit_payment(text, text, text, text, text) from public;
+grant execute on function public.submit_payment(text, text, text, text, text) to authenticated;
+
+create or replace function public.on_payment_rejected() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'rejected' and old.status is distinct from 'rejected' then
+    update subscriptions set paid_until = paid_until - interval '30 days', note = 'payment rejected', updated_at = now()
+    where user_id = new.user_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists payment_rejected on public.payment_requests;
+create trigger payment_rejected after update of status on public.payment_requests
+  for each row execute function public.on_payment_rejected();
+
+-- Receipt screenshots (private: only you can see them in Supabase > Storage > receipts)
+insert into storage.buckets (id, name, public) values ('receipts', 'receipts', false)
+on conflict (id) do nothing;
+drop policy if exists "receipts own upload" on storage.objects;
+create policy "receipts own upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);

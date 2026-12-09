@@ -127,6 +127,8 @@ button{cursor:pointer}
 .dbox.sub input{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px}
 .dbox.sub .msg{color:var(--no);font-size:14px}
 .dbox.sub .ok{color:var(--ok)}
+.dbox.sub .rcpt{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px dashed var(--line);border-radius:10px;cursor:pointer;font-size:14px;color:var(--ink);padding:0 12px;text-align:center}
+.dbox.sub .rcpt.on{border-style:solid;border-color:var(--ok);color:var(--ok)}
 .dbox.sub .small{font-size:13px}.dbox.sub .small a{color:var(--acc)}
 .tmon{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px}.tmon input{width:18px;height:18px}
 .tmb{display:grid;gap:8px}.tmb[hidden]{display:none}
@@ -422,13 +424,15 @@ span.cdone{cursor:default}
         <div><span>Account name</span><b id="bkAcct"></b></div>
         <div><span>Account number</span><b id="bkNum"></b><button type="button" class="lnk" id="bkCopy">Copy</button></div>
       </div>
-      <p class="step"><b>2.</b> Type the reference number from your receipt.</p>
+      <p class="step"><b>2.</b> Tell us about your payment.</p>
+      <input id="subName" placeholder="Sender name (as shown on your receipt)" maxlength="80" autocomplete="name" aria-label="Sender name">
       <input id="subRef" placeholder="Reference number" maxlength="60" autocomplete="off" aria-label="Reference number">
+      <label class="rcpt" id="subRcptL"><input type="file" id="subRcpt" accept="image/*" hidden><span id="subRcptT">📎 Attach receipt screenshot</span></label>
       <div class="dmb"><button class="btn" id="subSend" type="button">I've paid, submit</button></div>
       <p class="msg" id="subMsg" hidden></p>
     </div>
     <div id="subDone" hidden>
-      <p class="ok">✓ <b>Thank you!</b> We got your reference number. We'll check the payment and unlock uploads within 24 hours.</p>
+      <p class="ok" id="subOk"></p>
     </div>
     <p class="small">Outside the Philippines, or need help? <a id="subGmail" target="_blank" rel="noopener">Email us</a> and we'll send PayPal or Wise details.</p>
     <button class="btn ghost" id="subX" type="button">Close</button>
@@ -621,15 +625,44 @@ $('#planBtn').onclick = openSub;
 $('#subX').onclick = () => $('#subM').classList.remove('on');
 $('#subM').onclick = e => { if (e.target.id === 'subM') $('#subM').classList.remove('on'); };
 $('#bkCopy').onclick = async () => { try { await navigator.clipboard.writeText(CFG.BANK.accountNumber); toast('Account number copied', true); } catch (e) { toast('Account number: ' + CFG.BANK.accountNumber); } };
+let rcptFile = null;
+$('#subRcpt').onchange = e => { const f = e.target.files[0]; if (!f || !f.type.startsWith('image/')) return; rcptFile = f; $('#subRcptT').textContent = '✓ ' + f.name; $('#subRcptL').classList.add('on'); };
+function shrinkImage(file, maxW) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const sc = Math.min(1, maxW / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? res(b) : rej(new Error('Could not read image')), 'image/jpeg', .82); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Could not read image')); };
+    img.src = url;
+  });
+}
 $('#subSend').onclick = async () => {
-  const ref = $('#subRef').value.trim(), m = $('#subMsg');
+  const name = $('#subName').value.trim(), ref = $('#subRef').value.trim(), m = $('#subMsg');
+  const say = (t, el) => { m.textContent = t; m.hidden = false; if (el) $(el).focus(); };
   m.hidden = true;
-  if (ref.length < 4) { m.textContent = 'Please type the reference number from your receipt.'; m.hidden = false; $('#subRef').focus(); return; }
-  $('#subSend').disabled = true;
-  const { error } = await sb.from('payment_requests').insert({ user_id: user.id, email: user.email || '', reference: ref, amount: CFG.PRICE_PHP, method: CFG.BANK.name });
-  $('#subSend').disabled = false;
-  if (error) { console.warn(error); m.textContent = 'Could not send. Please tap "Email us" below and include your reference number.'; m.hidden = false; return; }
-  subSent = true; $('#subPay').hidden = true; $('#subDone').hidden = false;
+  if (name.length < 2) return say('Please type the sender name from your receipt.', '#subName');
+  if (ref.length < 4) return say('Please type the reference number from your receipt.', '#subRef');
+  if (!rcptFile) return say('Please attach a screenshot of your receipt.');
+  $('#subSend').disabled = true; $('#subSend').textContent = 'Sending…';
+  try {
+    const blob = await shrinkImage(rcptFile, 1200);
+    const path = user.id + '/' + Date.now() + '.jpg';
+    const up = await sb.storage.from('receipts').upload(path, blob, { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    const { data, error } = await sb.rpc('submit_payment', { p_reference: ref, p_sender: name, p_receipt: path, p_amount: CFG.PRICE_PHP, p_method: CFG.BANK.name });
+    if (error) throw error;
+    subSent = true;
+    if (data && data.unlocked) {
+      paidUntil = new Date(data.paid_until); paintPlan();
+      $('#subOk').innerHTML = "✓ <b>Welcome, founding member!</b> Uploads are unlocked. We'll double-check your payment within 24 hours.";
+    } else {
+      $('#subOk').innerHTML = "✓ <b>Thank you!</b> We got your payment details. We'll check it and unlock uploads within 24 hours.";
+    }
+    $('#subPay').hidden = true; $('#subDone').hidden = false;
+  } catch (err) {
+    console.warn(err);
+    const t = String(err.message || '');
+    say(/already/i.test(t) ? 'That reference number was already used. Please check it and try again.' : t && t.length < 120 && !/fetch|network|bucket|policy|permission/i.test(t) ? t : 'Could not send. Please try again, or tap "Email us" below.');
+  } finally { $('#subSend').disabled = false; $('#subSend').textContent = "I've paid, submit"; }
 };
 function lockedMsg() { toast('Your free trial has ended. Subscribe to keep uploading.'); openSub(); paintPlan(); $('#plan').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 
