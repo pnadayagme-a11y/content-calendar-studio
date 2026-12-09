@@ -221,6 +221,13 @@ span.cdone{cursor:default}
 #login .lnk{justify-self:center}
 #login .msg{color:var(--acc);font-size:14px}
 #login .msg.ok{color:#16a34a}
+#login .gbtn{height:46px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+#login .gbtn:hover{background:var(--soft)}
+#login .gbtn svg{width:18px;height:18px}
+#login .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
+#login .or::before,#login .or::after{content:"";flex:1;height:1px;background:var(--line)}
+#login .trial{margin:0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:14px}
+#login .trial b{color:var(--acc)}
 .logo{display:inline-flex;align-items:center;gap:10px;font-size:18px;letter-spacing:-.01em}
 .logo svg{width:32px;height:32px;flex:none}
 .logo b{font-weight:700}.logo i{font-style:normal;font-weight:500;color:var(--mute)}
@@ -302,6 +309,9 @@ span.cdone{cursor:default}
     <span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d6d"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><rect x="7" y="9" width="18" height="14" rx="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M14 13v6l5-3z" fill="#fff"/></svg><b>Content Calendar <i>Studio</i></b></span>
     <h1 id="lTitle">Sign in</h1>
     <p id="lSub">Upload, review and approve every cut in one board.</p>
+    <p class="trial" id="lTrial" hidden>🎉 <b>7-day free trial.</b> No credit card needed. Create your account and start uploading today.</p>
+    <button type="button" class="gbtn" id="lGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span id="lGoogleTxt">Continue with Google</span></button>
+    <p class="or">or use your email</p>
     <input id="lName" placeholder="Your name (shown to your clients)" autocomplete="name" maxlength="60" aria-label="Your name" hidden>
     <input id="lEmail" type="email" placeholder="Email" autocomplete="email" required aria-label="Email">
     <input id="lPass" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required aria-label="Password">
@@ -513,7 +523,14 @@ function showApp() {
 
 // ---------- Login ----------
 let signUp = false;
-$('#lSwap').onclick = () => { signUp = !signUp; $('#lTitle').textContent = signUp ? 'Create account' : 'Sign in'; $('#lBtn').textContent = signUp ? 'Create account' : 'Sign in'; $('#lSwap').textContent = signUp ? 'Have an account? Sign in' : 'No account yet? Create one'; $('#lMsg').hidden = true; $('#lName').hidden = !signUp; $('#lName').required = signUp; if (signUp) $('#lName').focus(); };
+function setSignUp(on) { signUp = on; $('#lTitle').textContent = on ? 'Create account' : 'Sign in'; $('#lBtn').textContent = on ? 'Create account' : 'Sign in'; $('#lSwap').textContent = on ? 'Have an account? Sign in' : 'No account yet? Create one'; $('#lMsg').hidden = true; $('#lName').hidden = !on; $('#lName').required = on; $('#lTrial').hidden = !on; $('#lGoogleTxt').textContent = on ? 'Sign up with Google' : 'Continue with Google'; $('#lPass').autocomplete = on ? 'new-password' : 'current-password'; }
+if (new URLSearchParams(location.search).has('signup')) setSignUp(true);
+$('#lGoogle').onclick = async () => {
+  const m = $('#lMsg'); m.hidden = true; m.className = 'msg'; $('#lGoogle').disabled = true;
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/app/' } });
+  if (error) { m.textContent = error.message || 'Could not continue with Google'; m.hidden = false; $('#lGoogle').disabled = false; }
+};
+$('#lSwap').onclick = () => { setSignUp(!signUp); if (signUp) $('#lName').focus(); };
 $('#lForm').addEventListener('submit', async e => {
   e.preventDefault();
   const email = $('#lEmail').value.trim(), password = $('#lPass').value, m = $('#lMsg');

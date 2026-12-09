@@ -18,5 +18,6 @@ A content calendar for video editors. Upload videos straight to Google Drive, tr
 2. **Supabase auth:** Authentication > URL Configuration > set Site URL to the Vercel URL.
 3. **Vercel:** import this repo. Framework preset: Other. No build command.
 4. **Google Cloud:** Google Auth Platform > Clients > Content Calendar Studio Web > Authorized JavaScript origins > add the Vercel URL (https, no trailing slash).
+5. **Sign in with Google:** in that same Google client, add `https://jkpztwzggvvlazxlzkuq.supabase.co/auth/v1/callback` under Authorized redirect URIs. Then in Supabase > Authentication > Sign In / Providers > Google, turn it on and paste the Google Client ID and Client secret. In Supabase > Authentication > URL Configuration, add `<Vercel URL>/app/` to Redirect URLs.
 
 The Supabase URL, publishable key and Google Client ID live at the top of the script in `index.html`. They are safe to be public. Never put a Supabase secret/service_role key or the Google client secret in this repo.
