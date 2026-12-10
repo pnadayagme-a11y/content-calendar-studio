@@ -371,6 +371,8 @@ span.cdone{cursor:default}
 .wkv.st-approved{border-left-color:#16a34a}.wkv.st-revision{border-left-color:#f97316}.wkv.pubd{border-left-color:#0b7a66}.wkv:hover{border-color:var(--acc)}
 .wkt{position:relative;flex:0 0 30px;height:38px;border-radius:4px;overflow:hidden;background:#000}
 .wki{display:flex;flex-direction:column;min-width:0;font-size:11px;line-height:1.25}.wki b{font-size:11.5px}.wks{color:var(--mute)}.wkcap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.wkit{display:flex;flex-direction:column;gap:3px}.wkit .pill{min-height:24px;font-size:10px;padding:4px 20px 4px 7px;background-position:right 6px center;background-size:8px}
+#utM input{font:inherit;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .wkup{font-size:11px;color:var(--acc);padding:6px;border:1px dashed var(--acc);border-radius:6px}
 @media(hover:none){.wkadd{opacity:.7}}
 .dnb{border:0;background:none;color:inherit;font:inherit;padding:2px 4px;margin:-2px -4px;border-radius:6px;cursor:pointer}.dnb:hover{background:var(--line)}
@@ -579,6 +581,16 @@ span.cdone{cursor:default}
       <button class="btn ghost" id="apOff" type="button" hidden>Cancel auto-post</button>
     </div>
     <button class="btn ghost" id="apX" type="button">Close</button>
+  </div>
+</div>
+<div class="modal" id="utM" role="dialog" aria-modal="true" aria-labelledby="utT">
+  <div class="dbox cu">
+    <h3 id="utT">Upload a video</h3>
+    <p id="utD"></p>
+    <label for="utTime"><b>Posting time</b> <small>change the minutes if you need, like 6:30</small></label>
+    <input type="time" id="utTime" step="300">
+    <div class="dmb"><button class="btn" id="utGo" type="button">Choose video</button></div>
+    <button class="btn ghost" id="utX" type="button">Cancel</button>
   </div>
 </div>
 <datalist id="poolNames"></datalist>
@@ -1854,6 +1866,24 @@ $('#tGrid').onclick = () => { view = 'grid'; render(); };
 $('#tCal').onclick = () => { view = 'cal'; render(); };
 $('#tDay').onclick = () => { view = 'day'; render(); };
 $('#tWeek').onclick = () => { view = 'week'; render(); };
+// ＋ in the Week and Day views: ask for the exact posting time, then pick the video
+let utDay = null;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tup]'); if (!b || !owner()) return;
+  if (!canUpload()) return lockedMsg();
+  utDay = b.dataset.tup; const d = parse(utDay);
+  $('#utD').textContent = WDL[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '. The video posts at this time once your client approves it and you tap Schedule.';
+  $('#utTime').value = b.dataset.upt || '09:00'; $('#utM').classList.add('on'); $('#utTime').focus();
+});
+$('#utX').onclick = () => $('#utM').classList.remove('on');
+$('#utM').addEventListener('click', e => { if (e.target.id === 'utM') $('#utM').classList.remove('on'); });
+$('#utGo').onclick = async () => {
+  const t = $('#utTime').value; if (!/^\d{2}:\d{2}$/.test(t)) { $('#utTime').focus(); return toast('Pick a time.'); }
+  if (utDay === today && t < hhmm(new Date())) { $('#utTime').focus(); return toast('That time has already passed today. Pick a later time.'); }
+  $('#utM').classList.remove('on');
+  if (!tokValid()) { try { await connectDrive(); toast('Drive connected. Tap ＋ again to pick your video.', true); } catch (err) {} return; }
+  upDate = utDay; upInto = null; upTime = t; $('#file').click();
+};
 // ---------- Week view: days across, hours down (6 AM to 11 PM). Each video sits in its day and hour ----------
 let weekK = null;
 const ST_NAME = { pending: 'For approval', approved: 'Approved', revision: 'Needs revision' };
@@ -1861,9 +1891,9 @@ function weekStart(k) { const d = parse(k); d.setDate(d.getDate() - ((d.getDay()
 function wkChip(p) {
   const u = thumbUrl(p), t = tOf(p), sched = p.publish_at && (p.publish_to || []).length;
   const st = p.status === 'approved' && p.pub === 'published' ? 'Posted' : sched && p.status === 'approved' ? '🚀 Scheduled' : ST_NAME[p.status] || 'For approval';
-  return '<button type="button" class="wkv st-' + esc(p.status || 'pending') + (p.pub === 'published' ? ' pubd' : '') + '" data-open="' + esc(p.id) + '" title="' + esc((p.caption || p.file_name || 'Video') + (t ? ' · ' + hm12(t) : '')) + '">' +
+  return '<div class="wkit"><button type="button" class="wkv st-' + esc(p.status || 'pending') + (p.pub === 'published' ? ' pubd' : '') + '" data-open="' + esc(p.id) + '" title="' + esc((p.caption || p.file_name || 'Video') + (t ? ' · ' + hm12(t) : '')) + '">' +
     '<span class="wkt"><span class="timg' + (p.thumb_path ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span></span>' +
-    '<span class="wki">' + (t ? '<b>' + hm12(t) + '</b>' : '') + '<span class="wks">' + esc(st) + '</span>' + (p.caption ? '<span class="wkcap">' + esc(p.caption.slice(0, 40)) + '</span>' : '') + '</span></button>';
+    '<span class="wki">' + (t ? '<b>' + hm12(t) + '</b>' : '') + '<span class="wks">' + esc(st) + '</span>' + (p.caption ? '<span class="wkcap">' + esc(p.caption.slice(0, 40)) + '</span>' : '') + '</span></button>' + (p.drive_file_id ? selHtml(ST, p.status, 'data-pill="' + esc(p.id) + '"', 'Status') : '') + '</div>';
 }
 function renderWeek() {
   const ws = weekStart(weekK || today), keys = [];
@@ -1889,7 +1919,7 @@ function renderWeek() {
       const us = ups.filter(u => u.date === k && u.time && +u.time.slice(0, 2) === h);
       const gone = k < today || (k === today && h < nowH);
       let c = ps.map(wkChip).join('') + us.map(u => '<div class="wkup">Uploading ' + Math.round(u.pct || 0) + '%</div>').join('');
-      if (owner() && !gone) c += '<button type="button" class="wkadd" data-up="' + k + '" data-upt="' + t + '" aria-label="Upload a video for ' + WD[parse(k).getDay()] + ' ' + hm12(t) + '">＋</button>';
+      if (owner() && !gone) c += '<button type="button" class="wkadd" data-tup="' + k + '" data-upt="' + t + '" aria-label="Upload a video for ' + WD[parse(k).getDay()] + ' ' + hm12(t) + '">＋</button>';
       return '<div class="wkc' + (gone ? ' gone' : '') + (k === today ? ' today' : '') + '">' + c + '</div>';
     }).join('');
   }
@@ -1922,8 +1952,8 @@ function renderDay() {
     if ((past || (k === today && h < new Date().getHours())) && !ps.length && !us.length) continue;   // no empty slots for hours already gone
     let c = ps.map(p => card(p, t)).join('') + us.map(upBox).join('');
     if (owner() && !past) c += (ps.length || us.length)
-      ? '<button class="slot ts more" data-up="' + k + '" data-upt="' + t + '" aria-label="Add another video at ' + hm12(t) + '" title="Add another video at ' + hm12(t) + '">＋</button>'
-      : '<button class="slot ts" data-up="' + k + '" data-upt="' + t + '">＋ Upload for ' + hm12(t) + '</button>';
+      ? '<button class="slot ts more" data-tup="' + k + '" data-upt="' + t + '" aria-label="Add another video at ' + hm12(t) + '" title="Add another video at ' + hm12(t) + '">＋</button>'
+      : '<button class="slot ts" data-tup="' + k + '" data-upt="' + t + '">＋ Upload for ' + hm12(t) + '</button>';
     html += '<div class="drow' + (ps.length || us.length ? ' has' : '') + '"><div class="dtime">' + hm12(t) + '</div><div class="dcards">' + c + '</div></div>'; shown++;
   }
   if (!shown && !untimed.length && !untU.length) html += '<p class="calnone">No videos on this day.</p>';
