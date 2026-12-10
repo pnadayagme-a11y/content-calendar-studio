@@ -565,6 +565,11 @@ span.cdone{cursor:default}
     <label class="cuo"><input type="checkbox" id="cuNotes"><span><b>Notes and captions</b><small>The note or caption under each video and day.</small></span></label>
     <div class="cuo cut"><span><b>Tracking</b><small id="cuTrk"></small></span><button type="button" class="btn ghost" id="cuTrack">Edit</button></div>
     <div class="cuf">
+      <div class="cufh"><b>Facebook &amp; Instagram</b><small id="cuSocT">Connect this client's Facebook Page and its Instagram so approved videos can post by themselves.</small></div>
+      <select id="cuPage" aria-label="Page for this board" hidden></select>
+      <button type="button" class="btn ghost" id="cuConnect">Connect Facebook &amp; Instagram</button>
+    </div>
+    <div class="cuf">
       <div class="cufh"><b>Custom fields</b><small>Add your own boxes under every video on this board, like Platform, Hook or Property address.</small></div>
       <ul class="cufl" id="cufList"></ul>
       <button type="button" class="btn ghost" id="cufAdd">+ Add a field</button>
@@ -1446,7 +1451,7 @@ function applyBoardView() {
 function openCust() {
   const c = bset(), t = trk(); $('#cuStatus').checked = c.status; $('#cuComments').checked = c.comments; $('#cuNotes').checked = c.notes;
   $('#cuTrk').textContent = t.on ? 'On: tag each video with a ' + t.lc + ' and get warned when it repeats too soon.' : 'Off. Turn on to tag videos (pool, product, property…).';
-  paintFieldList(); $('#cuMenu').classList.add('on');
+  paintFieldList(); paintSoc(); $('#cuMenu').classList.add('on');
 }
 const closeCust = () => $('#cuMenu').classList.remove('on');
 $('#bCust').onclick = openCust; $('#cuX').onclick = closeCust;
@@ -1683,14 +1688,30 @@ $('#apX').onclick = closeAp;
 $('#apMenu').addEventListener('click', e => { if (e.target.id === 'apMenu') closeAp(); });
 $('#apPage').onchange = apPaintPage;
 document.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !owner()) return; const p = findPost(b.dataset.ap); if (p) openAp(p); });
-function metaLogin() {
+function metaLogin(from) {
   if (!CFG.META_APP_ID || !CFG.META_CONFIG_ID) return toast('Auto-post isn’t switched on yet. The Meta app ID and configuration ID still need to be added.');
   const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  try { localStorage.setItem('ccs-meta', JSON.stringify({ state, board: board.id, post: apPost?.id || '' })); } catch (e) {}
+  try { localStorage.setItem('ccs-meta', JSON.stringify({ state, board: board.id, post: apPost?.id || '', from: from || '' })); } catch (e) {}
   location.href = 'https://www.facebook.com/v26.0/dialog/oauth?' + new URLSearchParams({
     client_id: CFG.META_APP_ID, config_id: CFG.META_CONFIG_ID, response_type: 'code', state, redirect_uri: location.origin + '/app/meta/' });
 }
-$('#apConnect').onclick = metaLogin; $('#apMore').onclick = metaLogin;
+$('#apConnect').onclick = () => metaLogin(); $('#apMore').onclick = () => metaLogin();
+$('#cuConnect').onclick = () => { apPost = null; metaLogin('cust'); };
+async function paintSoc() {
+  const pages = await loadPages(), sel = $('#cuPage'), pg = pages.find(x => x.page_id === board.social_page);
+  sel.hidden = !pages.length;
+  sel.innerHTML = '<option value="">Not connected to a Page</option>' + pages.map(x => '<option value="' + esc(x.page_id) + '">' + esc(x.page_name + (x.ig_username ? '  (IG @' + x.ig_username + ')' : '')) + '</option>').join('');
+  sel.value = pg ? pg.page_id : '';
+  $('#cuSocT').textContent = pg ? 'Approved videos on this board can auto-post to ' + pg.page_name + (pg.ig_username ? ' and Instagram @' + pg.ig_username : '') + '.'
+    : pages.length ? 'Pick which client Page this board posts to.' : 'Connect this client\u2019s Facebook Page and its Instagram so approved videos can post by themselves.';
+  $('#cuConnect').textContent = pages.length ? '+ Connect another Page' : 'Connect Facebook & Instagram';
+}
+$('#cuPage').onchange = async () => {
+  const v = $('#cuPage').value || null;
+  const { error } = await sb.from('boards').update({ social_page: v }).eq('id', board.id);
+  if (error) return fail('Could not save the Page', error);
+  board.social_page = v; paintSoc(); toast(v ? 'This board now posts to ' + $('#cuPage').selectedOptions[0].text.trim() + '.' : 'Board disconnected from the Page.', true);
+};
 // Facebook sends people back to /app/meta/, which leaves the code here and returns to the app.
 async function metaReturn() {
   let cb = null, mine = null;
@@ -1713,7 +1734,7 @@ async function metaReturn() {
     }
     toast('Connected: ' + (j.pages || []).map(x => x.page_name).join(', '), true);
     const p = mine.board === board.id && mine.post ? findPost(mine.post) : null;
-    if (p) openAp(p);
+    if (p) openAp(p); else if (mine.from === 'cust' && mine.board === board.id) openCust();
   } catch (e) { toast('Could not connect Facebook. Check your internet and try again.'); }
 }
 $('#apSave').onclick = async () => {
