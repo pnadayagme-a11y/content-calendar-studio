@@ -580,3 +580,44 @@ begin
 end $$;
 revoke all on function public.client_set_field(text, uuid, text, text) from public;
 grant execute on function public.client_set_field(text, uuid, text, text) to anon, authenticated;
+
+-- ---------- Auto-post to Facebook and Instagram ----------
+-- Pages an editor connected. Tokens stay server-side: no policy lets the app read this table.
+create table if not exists public.social_pages (
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  page_id text not null,
+  page_name text not null default '',
+  page_token text not null,
+  ig_id text,
+  ig_username text,
+  user_token text,
+  connected_at timestamptz not null default now(),
+  primary key (owner_id, page_id)
+);
+alter table public.social_pages enable row level security;
+
+alter table public.boards add column if not exists social_page text;
+alter table public.posts add column if not exists publish_at timestamptz;
+alter table public.posts add column if not exists publish_to text[] not null default '{}';
+alter table public.posts add column if not exists publish_caption text not null default '';
+alter table public.posts add column if not exists publish_state jsonb not null default '{}';
+create index if not exists posts_publish_due on public.posts (publish_at) where publish_at is not null;
+
+-- Names only, never tokens
+create or replace function public.my_pages()
+returns table (page_id text, page_name text, ig_username text, connected_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select page_id, page_name, ig_username, connected_at from public.social_pages
+  where owner_id = auth.uid() order by page_name;
+$$;
+revoke all on function public.my_pages() from public;
+grant execute on function public.my_pages() to authenticated;
+
+create or replace function public.disconnect_pages()
+returns void language sql security definer set search_path = public as $$
+  delete from public.social_pages where owner_id = auth.uid();
+$$;
+revoke all on function public.disconnect_pages() from public;
+grant execute on function public.disconnect_pages() to authenticated;
+-- The cron job that runs supabase/functions/publisher every 5 minutes is set up separately
+-- (autopost.sql given to the owner), because it contains the CRON_SECRET.

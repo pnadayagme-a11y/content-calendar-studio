@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Connecting… · Content Calendar Studio</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;color:#e8eaf0;font:16px system-ui,sans-serif}</style></head>
+<body>
+<p>Connecting your Facebook Pages…</p>
+<script>
+  // Facebook returns here after login. Hand the code to the app, which finishes the connection.
+  var q = new URLSearchParams(location.search);
+  try { localStorage.setItem('ccs-meta-cb', JSON.stringify({ code: q.get('code') || '', state: q.get('state') || '', error: q.get('error') || '' })); } catch (e) {}
+  location.replace('/app/?meta=1');
+</script>
+</body>
+</html>

@@ -64,6 +64,13 @@ button{cursor:pointer}
 #cfMenu label{display:block;margin-top:4px;color:var(--ink)}#cfMenu label small{color:var(--mute);font-weight:400}
 #cfMenu input,#cfMenu select{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:15px}
 .cfw{display:grid;gap:4px;margin-top:2px}
+.apb{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
+.apb:hover{border-color:var(--acc)}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
+#apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
+#apMenu .ck{display:flex;align-items:center;gap:8px;font-size:14px}#apMenu .ck input{width:18px;height:18px}
+#apMenu input[type=datetime-local],#apMenu textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#apMenu textarea{min-height:90px;resize:vertical}#apMenu .linkb{background:none;border:0;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0;text-align:left}
+#apSt{font-size:13px;border-radius:8px;padding:8px 10px;background:var(--bg)}#apSt.bad{color:var(--no)}
 .cfr{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
 .cfr>span{font-weight:600;letter-spacing:.01em}
 .cfr input,.cfr select{width:100%;min-width:0;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:13px}
@@ -581,6 +588,28 @@ span.cdone{cursor:default}
     <button class="btn ghost" id="cfX">Cancel</button>
   </div>
 </div>
+<div class="modal" id="apMenu" role="dialog" aria-modal="true" aria-labelledby="apT">
+  <div class="dbox cu">
+    <h3 id="apT">Auto-post</h3>
+    <p>When the time comes, this video posts by itself as a Reel. It only posts if it's still approved.</p>
+    <div id="apSt" hidden></div>
+    <div id="apNo" hidden><p>Connect the Facebook Page of this client first. Its linked Instagram comes along.</p><div class="dmb"><button class="btn" id="apConnect" type="button">Connect Facebook &amp; Instagram</button></div></div>
+    <div id="apForm">
+      <label for="apPage"><b>Post to this client's Page</b></label>
+      <select id="apPage"></select>
+      <button class="linkb" id="apMore" type="button">+ Connect another Page</button>
+      <label class="ck"><input type="checkbox" id="apFb" checked> Facebook Page</label>
+      <label class="ck"><input type="checkbox" id="apIg" checked> <span id="apIgL">Instagram</span></label>
+      <label for="apWhen"><b>Date and time</b></label>
+      <input type="datetime-local" id="apWhen">
+      <label for="apCap"><b>Caption</b> <small>hashtags welcome</small></label>
+      <textarea id="apCap" maxlength="2200" placeholder="Write the caption people will see"></textarea>
+      <div class="dmb"><button class="btn" id="apSave" type="button">Schedule</button></div>
+      <button class="btn ghost" id="apOff" type="button" hidden>Cancel auto-post</button>
+    </div>
+    <button class="btn ghost" id="apX" type="button">Close</button>
+  </div>
+</div>
 <datalist id="poolNames"></datalist>
 <div class="toast" id="toast" role="alert" aria-live="assertive"></div>
 
@@ -600,7 +629,9 @@ const CFG = {
   PRICE_PHP_AMOUNT: 299,         // minimum amount accepted on the payment form (also set in supabase/schema.sql)
   BANK: { name: 'BPI', accountName: 'Praise G. Nadayag', accountNumber: '0089080016' },
   BILLING_EMAIL: 'contentcalendarstudio2026@gmail.com',
-  NOTIFY_KEY: '66e49564-b2f8-420c-a2cf-ffd13d6ff776',               // Web3Forms access key: emails you when someone submits a payment
+  NOTIFY_KEY: '66e49564-b2f8-420c-a2cf-ffd13d6ff776',
+  META_APP_ID: '',               // Meta developer app ID (auto-post to Facebook and Instagram)
+  META_CONFIG_ID: '',            // Facebook Login for Business configuration ID               // Web3Forms access key: emails you when someone submits a payment
 };
 const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 
@@ -679,6 +710,7 @@ async function loadOwner() {
   board = boards.find(b => b.id === saved) || boards[0];
   await loadBoard();
   showApp();
+  metaReturn();
 }
 
 async function loadBoard() {
@@ -1596,9 +1628,121 @@ document.addEventListener('change', e => {
   const val = t.type === 'checkbox' ? t.checked : t.value.trim();
   setCustom(p, fid, val).then(() => { if (t.type === 'url' || t.type === 'date' || t.type === 'checkbox' || t.tagName === 'SELECT') render(); if (cur && cur.id === p.id) paintStatus(); });
 });
+// ---------- Auto-post to Facebook and Instagram ----------
+// The schedule is saved on the video. A Supabase function (supabase/functions/publisher) posts it on time.
+let myPages = null, apPost = null;
+const AP_NAMES = { facebook: 'FB', instagram: 'IG' };
+const apWhenTxt = iso => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function apInfo(p) {
+  const to = p.publish_to || [], st = p.publish_state || {};
+  if (!p.publish_at || !to.length) return { cls: '', txt: '🚀 Auto-post to Facebook / Instagram' };
+  const names = to.map(t => AP_NAMES[t] || t).join(' + ');
+  if (to.every(t => st[t]?.status === 'done')) return { cls: 'ok', txt: '✓ Posted to ' + names };
+  if (to.some(t => st[t]?.status === 'failed')) return { cls: 'bad', txt: '⚠ Auto-post failed. Tap to see why' };
+  if (to.some(t => ['processing', 'retry', 'done'].includes(st[t]?.status))) return { cls: 'set', txt: '⏳ Posting to ' + names + '…' };
+  return { cls: 'set', txt: '🚀 ' + apWhenTxt(p.publish_at) + ' · ' + names };
+}
+function apHtml(p) { const i = apInfo(p); return '<button type="button" class="apb ' + i.cls + '" data-ap="' + esc(p.id) + '">' + esc(i.txt) + '</button>'; }
+const pad2 = n => String(n).padStart(2, '0');
+const localInput = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+async function loadPages(force) {
+  if (myPages && !force) return myPages;
+  const { data, error } = await sb.rpc('my_pages');
+  if (error) { fail('Could not load your Facebook Pages', error); return myPages = []; }
+  return myPages = data || [];
+}
+function apPaintPage() {
+  const pg = (myPages || []).find(x => x.page_id === $('#apPage').value), ig = pg?.ig_username;
+  $('#apIg').disabled = !ig; if (!ig) $('#apIg').checked = false;
+  $('#apIgL').textContent = ig ? 'Instagram @' + ig : 'Instagram (no account linked to this Page)';
+}
+async function openAp(p) {
+  apPost = p; const pages = await loadPages(); if (apPost !== p) return;
+  const st = p.publish_state || {}, to = p.publish_to || [], scheduled = !!(p.publish_at && to.length);
+  const done = scheduled && to.every(t => st[t]?.status === 'done');
+  const msgs = to.filter(t => st[t]?.status === 'failed' || st[t]?.status === 'retry').map(t => (t === 'facebook' ? 'Facebook' : 'Instagram') + ': ' + (st[t].status === 'retry' ? 'trying again soon. ' : '') + (st[t].error || 'failed'));
+  const box = $('#apSt'); box.hidden = !(done || msgs.length); box.className = msgs.length ? 'bad' : '';
+  box.textContent = done ? '✓ Posted on ' + apWhenTxt(to.map(t => st[t].at).sort().pop() || p.publish_at) + '.' : msgs.join(' ');
+  $('#apNo').hidden = !!pages.length || done; $('#apForm').hidden = !pages.length || done;
+  if (pages.length && !done) {
+    $('#apPage').innerHTML = pages.map(x => '<option value="' + esc(x.page_id) + '">' + esc(x.page_name + (x.ig_username ? '  (IG @' + x.ig_username + ')' : '')) + '</option>').join('');
+    $('#apPage').value = pages.some(x => x.page_id === board.social_page) ? board.social_page : pages[0].page_id;
+    apPaintPage();
+    $('#apFb').checked = scheduled ? to.includes('facebook') : true;
+    if (!$('#apIg').disabled) $('#apIg').checked = scheduled ? to.includes('instagram') : true;
+    let when = p.publish_at ? new Date(p.publish_at) : new Date(p.date + 'T09:00');
+    if (!p.publish_at && when < new Date(Date.now() + 5 * 60000)) { when = new Date(Date.now() + 15 * 60000); when.setMinutes(Math.ceil(when.getMinutes() / 5) * 5, 0, 0); }
+    $('#apWhen').value = localInput(when);
+    $('#apCap').value = p.publish_caption || (bset().notes ? p.caption || '' : '');
+    $('#apSave').textContent = scheduled ? 'Save changes' : 'Schedule'; $('#apOff').hidden = !scheduled;
+  }
+  $('#apMenu').classList.add('on');
+}
+const closeAp = () => { $('#apMenu').classList.remove('on'); apPost = null; };
+$('#apX').onclick = closeAp;
+$('#apMenu').addEventListener('click', e => { if (e.target.id === 'apMenu') closeAp(); });
+$('#apPage').onchange = apPaintPage;
+document.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !owner()) return; const p = findPost(b.dataset.ap); if (p) openAp(p); });
+function metaLogin() {
+  if (!CFG.META_APP_ID || !CFG.META_CONFIG_ID) return toast('Auto-post isn’t switched on yet. The Meta app ID and configuration ID still need to be added.');
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { localStorage.setItem('ccs-meta', JSON.stringify({ state, board: board.id, post: apPost?.id || '' })); } catch (e) {}
+  location.href = 'https://www.facebook.com/v26.0/dialog/oauth?' + new URLSearchParams({
+    client_id: CFG.META_APP_ID, config_id: CFG.META_CONFIG_ID, response_type: 'code', state, redirect_uri: location.origin + '/app/meta/' });
+}
+$('#apConnect').onclick = metaLogin; $('#apMore').onclick = metaLogin;
+// Facebook sends people back to /app/meta/, which leaves the code here and returns to the app.
+async function metaReturn() {
+  let cb = null, mine = null;
+  try { cb = JSON.parse(localStorage.getItem('ccs-meta-cb') || 'null'); mine = JSON.parse(localStorage.getItem('ccs-meta') || 'null'); localStorage.removeItem('ccs-meta-cb'); localStorage.removeItem('ccs-meta'); } catch (e) {}
+  if (new URLSearchParams(location.search).has('meta')) history.replaceState(null, '', location.pathname);
+  if (!cb) return;
+  if (cb.error || !cb.code) return toast('Facebook connection was cancelled.');
+  if (!mine || mine.state !== cb.state) return toast('That Facebook connection link expired. Please try connecting again.');
+  toast('Connecting your Facebook Pages…', true);
+  const { data: { session } } = await sb.auth.getSession();
+  try {
+    const r = await fetch(CFG.SUPABASE_URL + '/functions/v1/meta-connect', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ code: cb.code, redirect_uri: location.origin + '/app/meta/' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) return toast('Could not connect Facebook: ' + (j.error || 'error ' + r.status));
+    const pages = await loadPages(true);
+    if (mine.board === board.id && !pages.some(x => x.page_id === board.social_page) && j.pages?.length === 1) {
+      board.social_page = j.pages[0].page_id; await sb.from('boards').update({ social_page: board.social_page }).eq('id', board.id);
+    }
+    toast('Connected: ' + (j.pages || []).map(x => x.page_name).join(', '), true);
+    const p = mine.board === board.id && mine.post ? findPost(mine.post) : null;
+    if (p) openAp(p);
+  } catch (e) { toast('Could not connect Facebook. Check your internet and try again.'); }
+}
+$('#apSave').onclick = async () => {
+  const p = apPost; if (!p) return;
+  const to = [$('#apFb').checked && 'facebook', $('#apIg').checked && 'instagram'].filter(Boolean);
+  if (!to.length) return toast('Tick Facebook, Instagram or both.');
+  const when = new Date($('#apWhen').value);
+  if (isNaN(when)) { $('#apWhen').focus(); return toast('Pick a date and time.'); }
+  if (when < new Date(Date.now() + 60000)) { $('#apWhen').focus(); return toast('Pick a time in the future.'); }
+  const page = $('#apPage').value;
+  if (page !== board.social_page) {
+    const { error } = await sb.from('boards').update({ social_page: page }).eq('id', board.id);
+    if (error) return fail('Could not save the Page', error);
+    board.social_page = page;
+  }
+  await savePost(p, { publish_at: when.toISOString(), publish_to: to, publish_caption: $('#apCap').value.trim(), publish_state: {}, pub: 'scheduled' });
+  closeAp(); render(); if (cur === p) paintStatus();
+  toast('Scheduled for ' + apWhenTxt(p.publish_at) + '. It posts by itself, even if your computer is off.', true);
+};
+$('#apOff').onclick = async () => {
+  const p = apPost; if (!p) return;
+  await savePost(p, { publish_at: null, publish_to: [], publish_state: {}, pub: '' });
+  closeAp(); render(); if (cur === p) paintStatus(); toast('Auto-post cancelled.', true);
+};
+
 function statusBtns(p) {
   let h = selHtml(ST, p.status, 'data-pill="' + esc(p.id) + '"', 'Status');
   if (p.status === 'approved') h += selHtml(PS, p.pub || '', 'data-ppill="' + esc(p.id) + '"', 'Posting status');
+  if (owner() && p.status === 'approved' && p.drive_file_id) h += apHtml(p);
   if (owner() && trk().on) h += '<input class="lbl" data-lbl="' + esc(p.id) + '" list="poolNames" autocomplete="off" value="' + esc(p.label || '') + '" placeholder="' + esc(trk().label + ' name…') + '" aria-label="' + esc(trk().label) + '"><small class="pw" data-pw="' + esc(p.id) + '" hidden></small>';
   return h;
 }
