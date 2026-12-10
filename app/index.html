@@ -538,9 +538,9 @@ span.cdone{cursor:default}
     <h3 id="apT">Auto-post</h3>
     <p>When the time comes, this video posts by itself as a Reel. It only posts if it's still approved.</p>
     <div id="apSt" hidden></div>
-    <div id="apNo" hidden><p>Connect the Facebook Page of this client first. Its linked Instagram comes along.</p><div class="dmb"><button class="btn" id="apConnect" type="button">Connect Facebook &amp; Instagram</button></div></div>
+    <div id="apNo" hidden><p>No Facebook Page connected yet. You can still schedule now, but connect the Page before the posting time or it won't post.</p><div class="dmb"><button class="btn ghost" id="apConnect" type="button">Connect Facebook &amp; Instagram</button></div></div>
     <div id="apForm">
-      <label for="apPage"><b>Post to this client's Page</b></label>
+      <label for="apPage" id="apPageL"><b>Post to this client's Page</b></label>
       <select id="apPage"></select>
       <button class="linkb" id="apMore" type="button">+ Connect another Page</button>
       <label class="ck"><input type="checkbox" id="apFb" checked> Facebook Page</label>
@@ -1492,8 +1492,9 @@ async function loadPages(force) {
 }
 function apPaintPage() {
   const pg = (myPages || []).find(x => x.page_id === $('#apPage').value), ig = pg?.ig_username;
-  $('#apIg').disabled = !ig; if (!ig) $('#apIg').checked = false;
-  $('#apIgL').textContent = ig ? 'Instagram @' + ig : 'Instagram (no account linked to this Page)';
+  const none = !(myPages || []).length;
+  $('#apIg').disabled = !ig && !none; if (!ig && !none) $('#apIg').checked = false;
+  $('#apIgL').textContent = ig ? 'Instagram @' + ig : none ? 'Instagram' : 'Instagram (no account linked to this Page)';
 }
 async function openAp(p) {
   apPost = p; const pages = await loadPages(); if (apPost !== p) return;
@@ -1502,10 +1503,11 @@ async function openAp(p) {
   const msgs = to.filter(t => st[t]?.status === 'failed' || st[t]?.status === 'retry').map(t => (t === 'facebook' ? 'Facebook' : 'Instagram') + ': ' + (st[t].status === 'retry' ? 'trying again soon. ' : '') + (st[t].error || 'failed'));
   const box = $('#apSt'); box.hidden = !(done || msgs.length); box.className = msgs.length ? 'bad' : '';
   box.textContent = done ? '✓ Posted on ' + apWhenTxt(to.map(t => st[t].at).sort().pop() || p.publish_at) + '.' : msgs.join(' ');
-  $('#apNo').hidden = !!pages.length || done; $('#apForm').hidden = !pages.length || done;
-  if (pages.length && !done) {
+  $('#apNo').hidden = !!pages.length || done; $('#apForm').hidden = done;
+  $('#apPage').hidden = $('#apPageL').hidden = $('#apMore').hidden = !pages.length;
+  if (!done) {
     $('#apPage').innerHTML = pages.map(x => '<option value="' + esc(x.page_id) + '">' + esc(x.page_name + (x.ig_username ? '  (IG @' + x.ig_username + ')' : '')) + '</option>').join('');
-    $('#apPage').value = pages.some(x => x.page_id === board.social_page) ? board.social_page : pages[0].page_id;
+    $('#apPage').value = pages.some(x => x.page_id === board.social_page) ? board.social_page : pages[0]?.page_id || '';
     apPaintPage();
     const def = board.post_defaults || {}, dto = def.to?.length ? def.to : ['facebook', 'instagram'];
     $('#apFb').checked = (scheduled ? to : dto).includes('facebook');
@@ -1569,8 +1571,8 @@ $('#apSave').onclick = async () => {
   const when = new Date($('#apWhen').value);
   if (isNaN(when)) { $('#apWhen').focus(); return toast('Pick a date and time.'); }
   if (when < new Date(Date.now() + 60000)) { $('#apWhen').focus(); return toast('Pick a time in the future.'); }
-  const page = $('#apPage').value;
-  if (page !== board.social_page) {
+  const page = $('#apPage').value || board.social_page || null;
+  if (page !== (board.social_page || null)) {
     const { error } = await sb.from('boards').update({ social_page: page }).eq('id', board.id);
     if (error) return fail('Could not save the Page', error);
     board.social_page = page;
