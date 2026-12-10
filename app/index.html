@@ -359,7 +359,9 @@ span.cdone{cursor:default}
   .ptab th,.ptab td{padding:8px}
 }
 .apb{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
-.apb:hover{border-color:var(--acc)}.apb.ready{border-color:var(--acc);color:var(--acc);font-weight:600}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
+.apb:hover{border-color:var(--acc)}.apq{display:flex;gap:6px}.apq .apb.ready{flex:1}.apb.apm{width:auto;flex:0 0 38px;text-align:center;padding:0}
+.plan{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:4px 8px}.plan span{white-space:nowrap}
+.plan input{flex:1;min-width:0;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}.apb.ready{border-color:var(--acc);color:var(--acc);font-weight:600}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
 #apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
 #apMenu .ck{display:flex;align-items:center;gap:8px;font-size:14px}#apMenu .ck input{width:18px;height:18px}
 #apMenu input[type=datetime-local],#apMenu textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -1481,7 +1483,48 @@ function apInfo(p) {
   if (to.some(t => ['processing', 'retry', 'done'].includes(st[t]?.status))) return { cls: 'set', txt: '⏳ Posting to ' + names + '…' };
   return { cls: 'set', txt: '🚀 ' + apWhenTxt(p.publish_at) + ' · ' + names };
 }
-function apHtml(p) { const i = apInfo(p); return '<button type="button" class="apb ' + i.cls + '" data-ap="' + esc(p.id) + '">' + esc(i.txt) + '</button>'; }
+// Default posting time: the card's own "Post at" time, else the board's usual time, spaced out for several videos on one day
+function apDefaultWhen(p) {
+  const def = board.post_defaults || {};
+  if (p.plan_time) return new Date(p.date + 'T' + p.plan_time);
+  let when = new Date(p.date + 'T' + (def.time || '09:00'));
+  if (when < new Date(Date.now() + 5 * 60000)) { when = new Date(Date.now() + 15 * 60000); when.setMinutes(Math.ceil(when.getMinutes() / 5) * 5, 0, 0); }
+  const taken = posts.filter(x => x !== p && x.publish_at && (x.publish_to || []).length && localInput(new Date(x.publish_at)).slice(0, 10) === localInput(when).slice(0, 10)).map(x => +new Date(x.publish_at));
+  for (let i = 0; i < 8 && taken.some(t => Math.abs(t - when) < 60 * 60000); i++) when = new Date(Math.max(...taken) + 3 * 3600e3);
+  return when;
+}
+const hm12 = t => { const [h, m] = t.split(':').map(Number); return ((h + 11) % 12 + 1) + ':' + pad2(m) + (h < 12 ? ' AM' : ' PM'); };
+function planHtml(p) {
+  return '<label class="plan"><span>🕒 Post at</span><input type="time" data-plan="' + esc(p.id) + '" value="' + esc(p.plan_time || '') + '" aria-label="Posting time for this video"></label>';
+}
+function apHtml(p) {
+  const to = p.publish_to || [];
+  if (!(p.publish_at && to.length)) {
+    const when = apDefaultWhen(p);
+    return '<div class="apq"><button type="button" class="apb ready" data-apq="' + esc(p.id) + '">🚀 Schedule · ' + esc(apWhenTxt(when.toISOString())) + '</button>' +
+      '<button type="button" class="apb apm" data-ap="' + esc(p.id) + '" title="Change time, caption or Page" aria-label="Change time, caption or Page">✎</button></div>';
+  }
+  const i = apInfo(p); return '<button type="button" class="apb ' + i.cls + '" data-ap="' + esc(p.id) + '">' + esc(i.txt) + '</button>';
+}
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-plan]'); if (!el || !owner()) return;
+  const p = findPost(el.dataset.plan); if (!p) return;
+  savePost(p, { plan_time: el.value || null }); toast(el.value ? 'This video posts at ' + hm12(el.value) + ' once approved.' : 'Posting time cleared.', true);
+});
+// One tap: schedule with the card's time, its note as caption, and the board's usual Page and networks
+async function apQuick(p) {
+  const when = apDefaultWhen(p);
+  if (when < new Date(Date.now() + 60000)) { toast('That time has already passed. Pick a new one.'); return openAp(p); }
+  const pages = await loadPages(), pg = pages.find(x => x.page_id === board.social_page) || (pages.length === 1 ? pages[0] : null);
+  let to = (board.post_defaults?.to?.length ? board.post_defaults.to : ['facebook', 'instagram']).slice();
+  if (pg && !pg.ig_username) to = to.filter(t => t !== 'instagram');
+  if (!to.length) to = ['facebook'];
+  if (pg && pg.page_id !== board.social_page) { board.social_page = pg.page_id; sb.from('boards').update({ social_page: pg.page_id }).eq('id', board.id).then(() => {}); }
+  await savePost(p, { publish_at: when.toISOString(), publish_to: to, publish_caption: (p.publish_caption || p.caption || '').trim(), publish_state: {}, pub: 'scheduled' });
+  render(); if (cur === p) paintStatus(); checkComments();
+  toast('Scheduled for ' + apWhenTxt(p.publish_at) + '.' + (pg ? '' : ' Connect the client’s Facebook Page before then so it can post.'), true);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-apq]'); if (!b || !owner()) return; const p = findPost(b.dataset.apq); if (p) apQuick(p); });
 const pad2 = n => String(n).padStart(2, '0');
 const localInput = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 async function loadPages(force) {
@@ -1512,13 +1555,7 @@ async function openAp(p) {
     const def = board.post_defaults || {}, dto = def.to?.length ? def.to : ['facebook', 'instagram'];
     $('#apFb').checked = (scheduled ? to : dto).includes('facebook');
     if (!$('#apIg').disabled) $('#apIg').checked = (scheduled ? to : dto).includes('instagram');
-    let when = p.publish_at ? new Date(p.publish_at) : new Date(p.date + 'T' + (def.time || '09:00'));
-    if (!p.publish_at && when < new Date(Date.now() + 5 * 60000)) { when = new Date(Date.now() + 15 * 60000); when.setMinutes(Math.ceil(when.getMinutes() / 5) * 5, 0, 0); }
-    // Several videos on one day: start the next one 3 hours after the last scheduled time that day, so they don't all post at once
-    if (!p.publish_at) {
-      const taken = posts.filter(x => x !== p && x.publish_at && (x.publish_to || []).length && localInput(new Date(x.publish_at)).slice(0, 10) === localInput(when).slice(0, 10)).map(x => +new Date(x.publish_at));
-      for (let i = 0; i < 8 && taken.some(t => Math.abs(t - when) < 60 * 60000); i++) when = new Date(Math.max(...taken) + 3 * 3600e3);
-    }
+    const when = p.publish_at ? new Date(p.publish_at) : apDefaultWhen(p);
     $('#apWhen').value = localInput(when);
     $('#apCap').value = p.publish_caption || (p.caption || '');
     $('#apSave').textContent = scheduled ? 'Save changes' : 'Schedule'; $('#apOff').hidden = !scheduled;
@@ -1582,7 +1619,7 @@ $('#apSave').onclick = async () => {
     if (error) return fail('Could not save the Page', error);
     board.social_page = page;
   }
-  await savePost(p, { publish_at: when.toISOString(), publish_to: to, publish_caption: $('#apCap').value.trim(), publish_state: {}, pub: 'scheduled' });
+  await savePost(p, { publish_at: when.toISOString(), publish_to: to, publish_caption: $('#apCap').value.trim(), publish_state: {}, pub: 'scheduled', plan_time: pad2(when.getHours()) + ':' + pad2(when.getMinutes()) });
   // Remember this board's usual time and networks, so the next video is pre-filled the same way
   const def = { time: pad2(when.getHours()) + ':' + pad2(when.getMinutes()), to };
   if (JSON.stringify(def) !== JSON.stringify(board.post_defaults || {})) { board.post_defaults = def; sb.from('boards').update({ post_defaults: def }).eq('id', board.id).then(() => {}); }
@@ -1599,6 +1636,7 @@ function statusBtns(p) {
   let h = selHtml(ST, p.status, 'data-pill="' + esc(p.id) + '"', 'Status');
   if (p.status === 'approved') h += selHtml(PS, p.pub || '', 'data-ppill="' + esc(p.id) + '"', 'Posting status');
   if (owner() && p.status === 'approved' && p.drive_file_id) h += apHtml(p);
+  else if (owner() && p.drive_file_id && p.pub !== 'published') h += planHtml(p);
   if (owner() && trk().on) h += '<input class="lbl" data-lbl="' + esc(p.id) + '" list="poolNames" autocomplete="off" value="' + esc(p.label || '') + '" placeholder="' + esc(trk().label + ' name…') + '" aria-label="' + esc(trk().label) + '"><small class="pw" data-pw="' + esc(p.id) + '" hidden></small>';
   return h;
 }

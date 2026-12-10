@@ -637,3 +637,5 @@ end $$;
 drop trigger if exists posts_clear_schedule on public.posts;
 create trigger posts_clear_schedule before update of status on public.posts
 for each row execute function public.clear_schedule_unapproved();
+-- The time a video should post, set on the card before approval ("18:00"); the date is the card's day
+alter table public.posts add column if not exists plan_time text check (plan_time is null or plan_time ~ '^\d{2}:\d{2}$');
