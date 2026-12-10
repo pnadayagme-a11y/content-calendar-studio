@@ -49,39 +49,6 @@ button{cursor:pointer}
 .tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .tabs svg{width:18px;height:18px}
 .calhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;position:sticky;top:var(--s2,0px);z-index:5;background:var(--bg);padding:10px 0;transition:box-shadow .2s}
-.dbox.cu .cuo{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
-.dbox.cu .cuo input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--acc)}
-.dbox.cu .cuo b{display:block;color:var(--ink)}
-.dbox.cu .cut{align-items:center;cursor:default}.dbox.cu .cut span{flex:1}.dbox.cu .cut .btn{height:36px;padding:0 14px}
-.dbox.cu{max-height:calc(100vh - 40px);overflow:auto}
-.dbox.cu .cuf{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
-.dbox.cu .cufh b{display:block;color:var(--ink)}.dbox.cu .cufh small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
-.cufl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.cufl li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:14px}
-.cufl li span{flex:1;min-width:0}.cufl li span b{color:var(--ink)}.cufl li span small{color:var(--mute);margin-left:6px}
-.cufl li button{border:0;background:none;color:var(--mute);cursor:pointer;padding:4px 6px;font-size:14px;border-radius:6px}.cufl li button:hover{color:var(--ink);background:var(--panel)}
-.cufl li button:disabled{opacity:.3;cursor:default}
-#cfMenu label{display:block;margin-top:4px;color:var(--ink)}#cfMenu label small{color:var(--mute);font-weight:400}
-#cfMenu input,#cfMenu select{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:15px}
-.cfw{display:grid;gap:4px;margin-top:2px}
-.apb{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
-.apb:hover{border-color:var(--acc)}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
-#apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
-#apMenu .ck{display:flex;align-items:center;gap:8px;font-size:14px}#apMenu .ck input{width:18px;height:18px}
-#apMenu input[type=datetime-local],#apMenu textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-#apMenu textarea{min-height:90px;resize:vertical}#apMenu .linkb{background:none;border:0;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0;text-align:left}
-#apSt{font-size:13px;border-radius:8px;padding:8px 10px;background:var(--bg)}#apSt.bad{color:var(--no)}
-.cfr{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
-.cfr>span{font-weight:600;letter-spacing:.01em}
-.cfr input,.cfr select{width:100%;min-width:0;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 8px;font-size:13px}
-.cfr.ck{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink)}.cfr.ck input{width:16px;height:16px;accent-color:var(--acc)}
-.cfr .cfl{display:flex;gap:4px}.cfr .cfl a{flex:none;display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
-.cfv{font-size:13px;color:var(--ink);overflow-wrap:anywhere}.cfv b{color:var(--mute);font-weight:600}.cfv a{color:var(--acc)}
-.dbox.cu .cuo small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:2px}
-/* Parts a board can hide (Customize) */
-.no-status select.pill,.no-status .pill.static,.no-status .stats span:not(:first-child){display:none!important}
-.no-notes textarea.note,.no-notes .vbox p.ro,.no-notes .capbox{display:none!important}
-.no-comments #feed,.no-comments #cForm,.no-comments .cc{display:none!important}
 .calhead.stuck{box-shadow:0 8px 16px -12px rgba(0,0,0,.55);border-bottom:1px solid var(--line)}
 .calhead h2{margin:0 auto 0 0;font-size:26px}
 .rnd{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:20px}
@@ -170,6 +137,7 @@ button{cursor:pointer}
 .tmb{display:grid;gap:8px}.tmb[hidden]{display:none}
 .tmq{display:flex;flex-wrap:wrap;gap:6px}.tmq button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}.tmq button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 .dbox.acc{width:min(400px,100%)}
+.accs{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px}.accs .small{margin:0}
 .accl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:4px 0;font-size:14px}
 .accl dt{color:var(--mute)}.accl dd{margin:0;color:var(--ink);font-weight:600}#accEmail{word-break:break-all}
 .accl .lnk{font-size:13px;min-height:auto;margin-left:6px}
@@ -390,6 +358,15 @@ span.cdone{cursor:default}
   .feed{padding:12px}
   .ptab th,.ptab td{padding:8px}
 }
+.apb{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
+.apb:hover{border-color:var(--acc)}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
+#apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
+#apMenu .ck{display:flex;align-items:center;gap:8px;font-size:14px}#apMenu .ck input{width:18px;height:18px}
+#apMenu input[type=datetime-local],#apMenu textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#apMenu textarea{min-height:90px;resize:vertical}#apMenu .linkb{background:none;border:0;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0;text-align:left}
+#apSt{font-size:13px;border-radius:8px;padding:8px 10px;background:var(--bg)}#apSt.bad{color:var(--no)}
+#apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
+#accSoc{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}#accSoc small{color:var(--mute)}#accSoc .none{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -435,8 +412,7 @@ span.cdone{cursor:default}
     <label for="bSel">Board</label><select id="bSel"></select>
     <button class="btn ghost" id="bNew">+ New board</button>
     <button class="btn ghost" id="bRen">Rename</button>
-    <button class="btn ghost" id="bTrack" hidden>Tracking</button>
-    <button class="btn ghost" id="bCust">Customize</button>
+    <button class="btn ghost" id="bTrack">Tracking</button>
     <button class="btn" id="bLink">Copy client link</button>
     <button class="btn ghost" id="hUndo" disabled title="Undo (Ctrl+Z)">↶ Undo</button>
     <button class="btn ghost" id="hRedo" disabled title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
@@ -523,6 +499,7 @@ span.cdone{cursor:default}
       <dt>Plan</dt><dd id="accPlan"></dd>
       <dt>Member since</dt><dd id="accSince"></dd>
     </dl>
+    <div class="accs"><b>Facebook &amp; Instagram</b><ul id="accSoc"></ul><button class="btn ghost" id="accFb" type="button">Connect Facebook &amp; Instagram</button><p class="small">Connect your clients' Pages once. Then choose a Page when you schedule a video.</p></div>
     <p class="small" id="accTip">Tip: save this email somewhere safe. You need it to sign in.</p>
     <div class="dmb"><button class="btn ghost" id="accPw" type="button">Change password</button><button class="btn ghost" id="accOut" type="button">Log out</button></div>
     <a class="btn ghost" id="accAdmin" href="/admin/" hidden style="text-decoration:none;display:flex;align-items:center;justify-content:center">🛠️ Admin panel</a>
@@ -554,43 +531,6 @@ span.cdone{cursor:default}
     </div>
     <div class="dmb"><button class="btn" id="tmSave">Save</button></div>
     <button class="btn ghost" id="tmX">Cancel</button>
-  </div>
-</div>
-<div class="modal" id="cuMenu" role="dialog" aria-modal="true" aria-labelledby="cuT">
-  <div class="dbox cu">
-    <h3 id="cuT">Customize this board</h3>
-    <p>Show only what this client needs. Turned off parts are hidden on your board and on the client link. Nothing is deleted, so you can turn them back on anytime.</p>
-    <label class="cuo"><input type="checkbox" id="cuStatus"><span><b>Approval and posting status</b><small>For approval, Approved, Needs revision, Scheduled, Posted. Turn off if this client just watches and comments.</small></span></label>
-    <label class="cuo"><input type="checkbox" id="cuComments"><span><b>Comments</b><small>Your client can leave comments on each video. Turn off for a view-only link.</small></span></label>
-    <label class="cuo"><input type="checkbox" id="cuNotes"><span><b>Notes and captions</b><small>The note or caption under each video and day.</small></span></label>
-    <div class="cuo cut"><span><b>Tracking</b><small id="cuTrk"></small></span><button type="button" class="btn ghost" id="cuTrack">Edit</button></div>
-    <div class="cuf">
-      <div class="cufh"><b>Facebook &amp; Instagram</b><small id="cuSocT">Connect this client's Facebook Page and its Instagram so approved videos can post by themselves.</small></div>
-      <select id="cuPage" aria-label="Page for this board" hidden></select>
-      <button type="button" class="btn ghost" id="cuConnect">Connect Facebook &amp; Instagram</button>
-    </div>
-    <div class="cuf">
-      <div class="cufh"><b>Custom fields</b><small>Add your own boxes under every video on this board, like Platform, Hook or Property address.</small></div>
-      <ul class="cufl" id="cufList"></ul>
-      <button type="button" class="btn ghost" id="cufAdd">+ Add a field</button>
-    </div>
-    <div class="dmb"><button class="btn" id="cuSave">Save</button></div>
-    <button class="btn ghost" id="cuX">Cancel</button>
-  </div>
-</div>
-<div class="modal" id="cfMenu" role="dialog" aria-modal="true" aria-labelledby="cfT">
-  <div class="dbox cu">
-    <h3 id="cfT">Add a field</h3>
-    <div class="tmq" id="cfQ" aria-label="Ideas"><button type="button" data-q="Platform|select|Instagram, TikTok, Facebook, YouTube">Platform</button><button type="button" data-q="Hook|text">Hook</button><button type="button" data-q="Script link|link">Script link</button><button type="button" data-q="Deadline|date">Deadline</button><button type="button" data-q="Property address|text">Property address</button><button type="button" data-q="Price|text">Price</button><button type="button" data-q="Paid ad|check">Paid ad</button></div>
-    <label for="cfName"><b>Field name</b></label>
-    <input id="cfName" maxlength="30" placeholder="e.g. Platform" autocomplete="off">
-    <label for="cfType"><b>Type</b></label>
-    <select id="cfType"><option value="text">Text</option><option value="select">Dropdown (pick one)</option><option value="link">Link</option><option value="date">Date</option><option value="check">Checkbox (yes / no)</option></select>
-    <div id="cfOptW" hidden><label for="cfOpt"><b>Choices</b> <small>separate with commas</small></label><input id="cfOpt" maxlength="300" placeholder="Instagram, TikTok, Facebook"></div>
-    <label for="cfClient"><b>Your client</b></label>
-    <select id="cfClient"><option value="view">Can see it</option><option value="edit">Can see and fill it in</option><option value="hide">Can't see it (only you)</option></select>
-    <div class="dmb"><button class="btn" id="cfSave">Save field</button></div>
-    <button class="btn ghost" id="cfX">Cancel</button>
   </div>
 </div>
 <div class="modal" id="apMenu" role="dialog" aria-modal="true" aria-labelledby="apT">
@@ -956,7 +896,7 @@ function openAccount() {
   $('#accPlan').textContent = planText();
   $('#accSince').textContent = user?.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
   $('#accPw').textContent = viaEmail() ? 'Change password' : 'Add a password';
-  $('#accDlg').classList.add('on');
+  paintSoc(); $('#accDlg').classList.add('on');
   sb.rpc('is_admin').then(({ data }) => { $('#accAdmin').hidden = data !== true; }).catch(() => {});
 }
 const closeAcc = () => $('#accDlg').classList.remove('on');
@@ -1258,7 +1198,7 @@ document.addEventListener('keydown', e => {
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
   else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); doRedo(); }
 });
-const FIELD = { custom: 'Edit field', caption: 'Edit note', status: 'Change status', pub: 'Change posting status', get label() { return 'Change ' + trk().lc; }, date: 'Move video', note: 'Edit note' };
+const FIELD = { caption: 'Edit note', status: 'Change status', pub: 'Change posting status', get label() { return 'Change ' + trk().lc; }, date: 'Move video', note: 'Edit note' };
 const findPost = id => posts.find(x => x.id === id);
 async function setPostField(id, f, v) { const p = findPost(id); if (!p) throw new Error('That card no longer exists'); p[f] = v; const { error } = await sb.from('posts').update({ [f]: v }).eq('id', id); if (error) throw error; }
 function recPost(p, f, oldV, newV) { if ((oldV ?? '') === (newV ?? '')) return; const id = p.id; rec(FIELD[f] || 'Edit', () => setPostField(id, f, oldV), () => setPostField(id, f, newV)); }
@@ -1348,7 +1288,7 @@ async function copyDay(a, b) {
       await driveShare(fileId);
     }
     if (p.thumb_path) { const path = user.id + '/' + id + '-' + (fileId || 'copy') + '.jpg'; const r = await sb.storage.from('thumbs').copy(p.thumb_path, path); if (!r.error) thumb = path; }
-    const row = { id, board_id: board.id, date: b, caption: p.caption || '', status: p.status || 'pending', pub: p.pub || '', label: p.label || '', custom: p.custom || {},
+    const row = { id, board_id: board.id, date: b, caption: p.caption || '', status: p.status || 'pending', pub: p.pub || '', label: p.label || '',
       drive_file_id: fileId, file_name: fileId ? p.file_name : null, mime: fileId ? p.mime : null, thumb_path: thumb };
     const { data, error } = await sb.from('posts').insert(row).select().single();
     if (error) { if (fileId) await trashFile(fileId, true); throw error; }
@@ -1442,78 +1382,6 @@ $('#tmSave').onclick = async () => {
 };
 $('#bTrack').onclick = () => openTrack();
 
-// ---------- Customize: show or hide parts of a board per client ----------
-function bset() { const b = board || {}; return { status: b.show_status !== false, comments: b.show_comments !== false, notes: b.show_notes !== false }; }
-function applyBoardView() {
-  const c = bset(), r = document.body.classList;
-  r.toggle('no-status', !c.status); r.toggle('no-comments', !c.comments); r.toggle('no-notes', !c.notes);
-}
-function openCust() {
-  const c = bset(), t = trk(); $('#cuStatus').checked = c.status; $('#cuComments').checked = c.comments; $('#cuNotes').checked = c.notes;
-  $('#cuTrk').textContent = t.on ? 'On: tag each video with a ' + t.lc + ' and get warned when it repeats too soon.' : 'Off. Turn on to tag videos (pool, product, property…).';
-  paintFieldList(); paintSoc(); $('#cuMenu').classList.add('on');
-}
-const closeCust = () => $('#cuMenu').classList.remove('on');
-$('#bCust').onclick = openCust; $('#cuX').onclick = closeCust;
-$('#cuTrack').onclick = () => { closeCust(); openTrack(); };
-
-function paintFieldList() {
-  const fs = bfields();
-  $('#cufList').innerHTML = fs.length ? fs.map((f, i) => '<li><span><b>' + esc(f.name) + '</b><small>' + FTYPE[f.type] + ' · ' + CLIENT[f.client || 'view'] + '</small></span>' +
-    '<button type="button" data-fm="up" data-i="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button type="button" data-fm="down" data-i="' + i + '" aria-label="Move down"' + (i < fs.length - 1 ? '' : ' disabled') + '>↓</button>' +
-    '<button type="button" data-fm="edit" data-i="' + i + '" aria-label="Edit field">Edit</button><button type="button" data-fm="del" data-i="' + i + '" aria-label="Delete field">Delete</button></li>').join('') : '';
-  $('#cufAdd').hidden = fs.length >= 8;
-}
-async function saveFields(fs, msg) {
-  const { error } = await sb.from('boards').update({ fields: fs }).eq('id', board.id);
-  if (error) { fail('Could not save fields', error); return false; }
-  board.fields = fs; paintFieldList(); render(); if (msg) toast(msg, true); return true;
-}
-let cfEdit = -1;
-function openField(i) {
-  cfEdit = i; const f = i >= 0 ? bfields()[i] : { name: '', type: 'text', options: [], client: 'view' };
-  $('#cfT').textContent = i >= 0 ? 'Edit field' : 'Add a field'; $('#cfQ').hidden = i >= 0;
-  $('#cfName').value = f.name; $('#cfType').value = f.type; $('#cfOpt').value = (f.options || []).join(', '); $('#cfClient').value = f.client || 'view';
-  $('#cfOptW').hidden = f.type !== 'select'; $('#cfMenu').classList.add('on'); $('#cfName').focus();
-}
-const closeField = () => $('#cfMenu').classList.remove('on');
-$('#cfType').onchange = () => { $('#cfOptW').hidden = $('#cfType').value !== 'select'; };
-$('#cfQ').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const [n, t, o] = b.dataset.q.split('|'); $('#cfName').value = n; $('#cfType').value = t; $('#cfOpt').value = o || ''; $('#cfOptW').hidden = t !== 'select'; };
-$('#cufAdd').onclick = () => openField(-1);
-$('#cfX').onclick = closeField;
-$('#cfMenu').addEventListener('click', e => { if (e.target.id === 'cfMenu') closeField(); });
-$('#cfSave').onclick = async () => {
-  const name = $('#cfName').value.trim(), type = $('#cfType').value, client = $('#cfClient').value;
-  const options = type === 'select' ? [...new Set($('#cfOpt').value.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 20) : [];
-  if (!name) { $('#cfName').focus(); return toast('Give the field a name.'); }
-  if (type === 'select' && !options.length) { $('#cfOpt').focus(); return toast('Add at least one choice, separated by commas.'); }
-  const fs = bfields().map(f => ({ ...f }));
-  if (cfEdit >= 0) fs[cfEdit] = { ...fs[cfEdit], name, type, options, client };
-  else fs.push({ id: 'f' + Math.random().toString(36).slice(2, 9), name, type, options, client });
-  if (await saveFields(fs, cfEdit >= 0 ? 'Field updated.' : 'Field added. It now shows under every video on this board.')) closeField();
-};
-$('#cufList').onclick = async e => {
-  const b = e.target.closest('[data-fm]'); if (!b || b.disabled) return;
-  const i = +b.dataset.i, fs = bfields().map(f => ({ ...f }));
-  if (b.dataset.fm === 'edit') return openField(i);
-  if (b.dataset.fm === 'del') {
-    if (!confirm('Delete the field "' + fs[i].name + '"? It disappears from every video on this board.')) return;
-    fs.splice(i, 1); return saveFields(fs, 'Field deleted.');
-  }
-  const j = b.dataset.fm === 'up' ? i - 1 : i + 1; [fs[i], fs[j]] = [fs[j], fs[i]]; saveFields(fs);
-};
-$('#cuMenu').addEventListener('click', e => { if (e.target.id === 'cuMenu') closeCust(); });
-$('#cuSave').onclick = async () => {
-  const upd = { show_status: $('#cuStatus').checked, show_comments: $('#cuComments').checked, show_notes: $('#cuNotes').checked };
-  $('#cuSave').disabled = true;
-  const { error } = await sb.from('boards').update(upd).eq('id', board.id);
-  $('#cuSave').disabled = false;
-  if (error) return fail('Could not save these settings', error);
-  Object.assign(board, upd); closeCust(); render();
-  const off = [!upd.show_status && 'status', !upd.show_comments && 'comments', !upd.show_notes && 'notes'].filter(Boolean);
-  toast(off.length ? 'Saved. Hidden on this board: ' + off.join(', ') + '.' : 'Saved. Everything is shown on this board.', true);
-};
-
 // ---------- Pools ----------
 function uses() {
   const a = [];
@@ -1595,44 +1463,6 @@ function thumbUrl(p) {
 }
 const selHtml = (opts, val, attr, label) => { const v = opts.some(x => x[0] === val) ? val : opts[0][0]; return '<select class="pill ' + (v || 'unsched') + '" ' + attr + ' aria-label="' + label + '">' + opts.map(([x, l]) => '<option value="' + x + '"' + (v === x ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'; };
 const staticPill = (opts, val) => { const o = opts.find(x => x[0] === val); return o && val ? '<span class="pill static ' + val + '">' + o[1] + '</span>' : ''; };
-// ---------- Custom fields (per board) ----------
-const FTYPE = { text: 'Text', select: 'Dropdown', link: 'Link', date: 'Date', check: 'Checkbox' };
-const CLIENT = { view: 'client can see', edit: 'client can fill in', hide: 'only you' };
-const bfields = () => Array.isArray(board?.fields) ? board.fields : [];
-function fieldsHtml(p) {
-  const fs = bfields(); if (!fs.length) return '';
-  const cv = p.custom || {};
-  const out = fs.map(f => {
-    const v = cv[f.id] ?? '', canEdit = owner() || f.client === 'edit', a = 'data-cf="' + esc(p.id) + '|' + esc(f.id) + '"';
-    if (!canEdit) {
-      if (v === '' || v === false) return '';
-      const shown = f.type === 'check' ? (v === true || v === 'true' ? 'Yes' : 'No') : f.type === 'link' ? '<a href="' + esc(safeUrl(v)) + '" target="_blank" rel="noopener">Open link</a>' : f.type === 'date' ? esc(nice(String(v))) : esc(v);
-      return '<div class="cfv"><b>' + esc(f.name) + ':</b> ' + shown + '</div>';
-    }
-    if (f.type === 'check') return '<label class="cfr ck"><input type="checkbox" ' + a + (v === true || v === 'true' ? ' checked' : '') + '>' + esc(f.name) + '</label>';
-    let ctl;
-    if (f.type === 'select') ctl = '<select ' + a + ' aria-label="' + esc(f.name) + '"><option value="">Choose…</option>' + (f.options || []).map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
-    else if (f.type === 'date') ctl = '<input type="date" ' + a + ' value="' + esc(v) + '" aria-label="' + esc(f.name) + '">';
-    else if (f.type === 'link') ctl = '<span class="cfl"><input type="url" ' + a + ' value="' + esc(v) + '" placeholder="https://…" aria-label="' + esc(f.name) + '">' + (v ? '<a href="' + esc(safeUrl(v)) + '" target="_blank" rel="noopener" aria-label="Open link">↗</a>' : '') + '</span>';
-    else ctl = '<input ' + a + ' value="' + esc(v) + '" maxlength="500" placeholder="' + esc(f.name) + '…" aria-label="' + esc(f.name) + '">';
-    return '<label class="cfr"><span>' + esc(f.name) + '</span>' + ctl + '</label>';
-  }).join('');
-  return out ? '<div class="cfw">' + out + '</div>' : '';
-}
-function safeUrl(u) { u = String(u || '').trim(); if (!u) return '#'; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; return u; }
-async function setCustom(p, fid, val) {
-  const old = p.custom || {}, next = { ...old, [fid]: val };
-  if (owner()) { recPost(p, 'custom', old, next); return savePost(p, { custom: next }); }
-  p.custom = next;
-  const { error } = await sb.rpc('client_set_field', { p_token: shareToken, p_post: p.id, p_field: fid, p_value: String(val) });
-  if (error) fail('Could not save', error); else toast('Saved', true);
-}
-document.addEventListener('change', e => {
-  const t = e.target.closest('[data-cf]'); if (!t) return;
-  const [pid, fid] = t.dataset.cf.split('|'), p = findPost(pid); if (!p) return;
-  const val = t.type === 'checkbox' ? t.checked : t.value.trim();
-  setCustom(p, fid, val).then(() => { if (t.type === 'url' || t.type === 'date' || t.type === 'checkbox' || t.tagName === 'SELECT') render(); if (cur && cur.id === p.id) paintStatus(); });
-});
 // ---------- Auto-post to Facebook and Instagram ----------
 // The schedule is saved on the video. A Supabase function (supabase/functions/publisher) posts it on time.
 let myPages = null, apPost = null;
@@ -1678,7 +1508,7 @@ async function openAp(p) {
     let when = p.publish_at ? new Date(p.publish_at) : new Date(p.date + 'T09:00');
     if (!p.publish_at && when < new Date(Date.now() + 5 * 60000)) { when = new Date(Date.now() + 15 * 60000); when.setMinutes(Math.ceil(when.getMinutes() / 5) * 5, 0, 0); }
     $('#apWhen').value = localInput(when);
-    $('#apCap').value = p.publish_caption || (bset().notes ? p.caption || '' : '');
+    $('#apCap').value = p.publish_caption || (p.caption || '');
     $('#apSave').textContent = scheduled ? 'Save changes' : 'Schedule'; $('#apOff').hidden = !scheduled;
   }
   $('#apMenu').classList.add('on');
@@ -1696,22 +1526,12 @@ function metaLogin(from) {
     client_id: CFG.META_APP_ID, config_id: CFG.META_CONFIG_ID, response_type: 'code', state, redirect_uri: location.origin + '/app/meta/' });
 }
 $('#apConnect').onclick = () => metaLogin(); $('#apMore').onclick = () => metaLogin();
-$('#cuConnect').onclick = () => { apPost = null; metaLogin('cust'); };
+$('#accFb').onclick = () => { apPost = null; metaLogin('acct'); };
 async function paintSoc() {
-  const pages = await loadPages(), sel = $('#cuPage'), pg = pages.find(x => x.page_id === board.social_page);
-  sel.hidden = !pages.length;
-  sel.innerHTML = '<option value="">Not connected to a Page</option>' + pages.map(x => '<option value="' + esc(x.page_id) + '">' + esc(x.page_name + (x.ig_username ? '  (IG @' + x.ig_username + ')' : '')) + '</option>').join('');
-  sel.value = pg ? pg.page_id : '';
-  $('#cuSocT').textContent = pg ? 'Approved videos on this board can auto-post to ' + pg.page_name + (pg.ig_username ? ' and Instagram @' + pg.ig_username : '') + '.'
-    : pages.length ? 'Pick which client Page this board posts to.' : 'Connect this client\u2019s Facebook Page and its Instagram so approved videos can post by themselves.';
-  $('#cuConnect').textContent = pages.length ? '+ Connect another Page' : 'Connect Facebook & Instagram';
+  const pages = await loadPages();
+  $('#accSoc').innerHTML = pages.length ? pages.map(x => '<li>' + esc(x.page_name) + (x.ig_username ? ' <small>IG @' + esc(x.ig_username) + '</small>' : '') + '</li>').join('') : '<li class="none">No Pages connected yet.</li>';
+  $('#accFb').textContent = pages.length ? '+ Connect another Page' : 'Connect Facebook & Instagram';
 }
-$('#cuPage').onchange = async () => {
-  const v = $('#cuPage').value || null;
-  const { error } = await sb.from('boards').update({ social_page: v }).eq('id', board.id);
-  if (error) return fail('Could not save the Page', error);
-  board.social_page = v; paintSoc(); toast(v ? 'This board now posts to ' + $('#cuPage').selectedOptions[0].text.trim() + '.' : 'Board disconnected from the Page.', true);
-};
 // Facebook sends people back to /app/meta/, which leaves the code here and returns to the app.
 async function metaReturn() {
   let cb = null, mine = null;
@@ -1734,7 +1554,7 @@ async function metaReturn() {
     }
     toast('Connected: ' + (j.pages || []).map(x => x.page_name).join(', '), true);
     const p = mine.board === board.id && mine.post ? findPost(mine.post) : null;
-    if (p) openAp(p); else if (mine.from === 'cust' && mine.board === board.id) openCust();
+    if (p) openAp(p); else if (mine.from === 'acct') openAccount();
   } catch (e) { toast('Could not connect Facebook. Check your internet and try again.'); }
 }
 $('#apSave').onclick = async () => {
@@ -1781,11 +1601,11 @@ function vidBox(p) {
   const vcls = 'vbox st-' + esc(p.status || 'pending') + (p.status === 'approved' && p.pub === 'published' ? ' pub-published' : '');
   if (top) return '<div class="' + vcls + '">' + top +
     (owner() ? '<textarea class="note" data-note="' + esc(p.id) + '" placeholder="Add a note\u2026" aria-label="Note">' + esc(p.caption) + '</textarea>' : (p.caption ? '<p class="ro">' + esc(p.caption) + '</p>' : '')) +
-    statusBtns(p) + fieldsHtml(p) + '</div>';
+    statusBtns(p) + '</div>';
   return '<div class="' + vcls + '"><div class="thw"><button class="th" data-open="' + esc(p.id) + '" aria-label="Open video"><span class="timg' + (p.thumb_path ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span><span class="play" aria-hidden="true">▶</span>' + (hasNew(p.id) ? '<span class="nnew">New</span><span class="cc new">' : '<span class="cc">') + CHAT + p.comments.length + '</span></button>' +
     (owner() ? '<button class="vdel" data-vdel="' + esc(p.id) + '" aria-label="Delete video" title="Delete video">' + TRASH + '</button>' : '') + '</div>' +
     (owner() ? '<textarea class="note" data-note="' + esc(p.id) + '" placeholder="Add a note…" aria-label="Note">' + esc(p.caption) + '</textarea>' : (p.caption ? '<p class="ro">' + esc(p.caption) + '</p>' : '')) +
-    statusBtns(p) + fieldsHtml(p) + '</div>';
+    statusBtns(p) + '</div>';
 }
 // ---------- Getting started checklist (new owners) ----------
 // Ticks itself off as the editor connects Drive, uploads a video and copies a client link. Remembered per account on this device.
@@ -1842,7 +1662,7 @@ addEventListener('scroll', markStuck, { passive: true });
 addEventListener('resize', measureStack);
 if (window.ResizeObserver) { const ro = new ResizeObserver(measureStack); queueMicrotask(() => { ['#bbar', '.tabs'].forEach(q => { const el = document.querySelector(q); if (el) ro.observe(el); }); }); }
 function render() {
-  applyBoardView(); paintGs(); requestAnimationFrame(measureStack);
+  paintGs(); requestAnimationFrame(measureStack);
   $('#cnt').textContent = posts.filter(p => p.drive_file_id).length;
   $('#cOk').textContent = posts.filter(p => p.status === 'approved').length;
   $('#cRev').textContent = posts.filter(p => p.status === 'revision').length;
@@ -1915,7 +1735,7 @@ function openPost(id) {
   $('#cName').hidden = owner();
   paintStatus(); renderFeed(); $('#modal').classList.add('on');
 }
-function paintStatus() { $('#mSt').innerHTML = statusBtns(cur) + fieldsHtml(cur); refreshWarn(); }
+function paintStatus() { $('#mSt').innerHTML = statusBtns(cur); refreshWarn(); }
 function renderFeed() {
   const asks = cur.comments.filter(c => !c.from_owner || c.done), nd = asks.filter(c => c.done).length;
   let html = '<h3>Comments (' + cur.comments.length + ')' + (nd ? ' <span class="cdn">\u2713 ' + nd + ' of ' + asks.length + ' done</span>' : '') + '</h3>';
