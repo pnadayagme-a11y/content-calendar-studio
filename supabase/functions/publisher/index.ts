@@ -11,7 +11,12 @@ const MAX_TRIES = 3;
 const BUDGET_MS = 110000;               // stop starting new work before the function time limit
 const env = (k) => Deno.env.get(k) || '';
 const SB_URL = () => env('SUPABASE_URL');
-const SB_KEY = () => env('SERVICE_KEY') || env('SUPABASE_SERVICE_ROLE_KEY');
+// The service key: older projects have SUPABASE_SERVICE_ROLE_KEY, newer ones SUPABASE_SECRET_KEYS (JSON)
+function SB_KEY() {
+  const k = env('SERVICE_KEY') || env('SUPABASE_SERVICE_ROLE_KEY') || env('SUPABASE_SECRET_KEY');
+  if (k) return k;
+  try { const all = JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}'); return all.default || Object.values(all)[0] || ''; } catch (e) { return ''; }
+}
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 function sbHeaders(extra = {}) {
