@@ -360,6 +360,19 @@ span.cdone{cursor:default}
 }
 .apb{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
 .apb:hover{border-color:var(--acc)}.apq{display:flex;gap:6px}
+.wk{display:grid;grid-template-columns:64px repeat(7,minmax(108px,1fr));min-width:820px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.wk>*{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.wkh{background:var(--panel);padding:8px 4px;font-size:13px;color:var(--mute);text-align:center;position:sticky;top:0;z-index:1}
+.wkd{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font:inherit;font-size:13px;cursor:pointer;color:var(--mute)}.wkd b{color:var(--ink);font-size:15px;margin-left:2px}.wkd:hover{color:var(--ink)}.wkd.today b{color:var(--acc)}
+.wkl{font-size:11.5px;font-weight:700;color:var(--mute);padding:6px 6px 0;text-align:right;white-space:nowrap}.wkl.none{color:var(--acc);white-space:normal}
+.wkc,.wkc0{padding:4px;display:flex;flex-direction:column;gap:4px;min-height:44px}.wkc.today{background:rgba(255,77,109,.05)}.wkc.gone{background:rgba(0,0,0,.18)}
+.wkadd{border:1px dashed transparent;background:none;color:var(--mute);border-radius:6px;font-size:16px;min-height:30px;cursor:pointer;opacity:.35}.wkc:hover .wkadd,.wkadd:focus{opacity:1;border-color:var(--line)}.wkadd:hover{color:var(--acc);border-color:var(--acc)}
+.wkv{display:flex;gap:6px;align-items:center;text-align:left;width:100%;padding:3px;border-radius:7px;border:1px solid var(--line);border-left:4px solid #3b82f6;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.wkv.st-approved{border-left-color:#16a34a}.wkv.st-revision{border-left-color:#f97316}.wkv.pubd{border-left-color:#0b7a66}.wkv:hover{border-color:var(--acc)}
+.wkt{position:relative;flex:0 0 30px;height:38px;border-radius:4px;overflow:hidden;background:#000}
+.wki{display:flex;flex-direction:column;min-width:0;font-size:11px;line-height:1.25}.wki b{font-size:11.5px}.wks{color:var(--mute)}.wkcap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.wkup{font-size:11px;color:var(--acc);padding:6px;border:1px dashed var(--acc);border-radius:6px}
+@media(hover:none){.wkadd{opacity:.7}}
 .dnb{border:0;background:none;color:inherit;font:inherit;padding:2px 4px;margin:-2px -4px;border-radius:6px;cursor:pointer}.dnb:hover{background:var(--line)}
 .dhint{color:var(--mute);font-size:14px;margin:-4px 0 10px}.dline{border-bottom:1px solid var(--line)}
 .drow{display:grid;grid-template-columns:90px 1fr;gap:12px;border-top:1px solid var(--line);padding:8px 0;align-items:start}
@@ -435,6 +448,7 @@ span.cdone{cursor:default}
 
   <nav class="tabs" role="tablist">
     <button role="tab" id="tCal" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button role="tab" id="tWeek" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 9v12M15 9v12"/></svg>Week</button>
     <button role="tab" id="tDay" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Day</button>
     <button role="tab" id="tGrid" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h5v5H3zm6.5 0h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5zM3 16h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5z"/></svg>All posts</button>
     <button role="tab" id="tPool" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span id="tPoolT">Pools</span></button>
@@ -1753,8 +1767,8 @@ function render() {
   $('#cPen').textContent = posts.filter(p => p.status === 'pending').length;
   if ((!owner() || !trk().on) && view === 'pools') view = 'cal';
   $('#tPoolT').textContent = trk().pl; $('#tPool').hidden = !owner() || !trk().on;
-  $('#tGrid').setAttribute('aria-selected', view === 'grid'); $('#tCal').setAttribute('aria-selected', view === 'cal'); $('#tDay').setAttribute('aria-selected', view === 'day'); $('#tPool').setAttribute('aria-selected', view === 'pools');
-  view === 'grid' ? renderGrid() : view === 'pools' ? renderPools() : view === 'day' ? renderDay() : renderCal();
+  $('#tGrid').setAttribute('aria-selected', view === 'grid'); $('#tCal').setAttribute('aria-selected', view === 'cal'); $('#tDay').setAttribute('aria-selected', view === 'day'); $('#tWeek').setAttribute('aria-selected', view === 'week'); $('#tPool').setAttribute('aria-selected', view === 'pools');
+  view === 'grid' ? renderGrid() : view === 'pools' ? renderPools() : view === 'day' ? renderDay() : view === 'week' ? renderWeek() : renderCal();
   refreshWarn(); if (owner()) fillPoolList();
 }
 function renderCal() {
@@ -1839,6 +1853,52 @@ $('#file').onchange = e => { addFiles(e.target.files, upDate, upInto, upTime); u
 $('#tGrid').onclick = () => { view = 'grid'; render(); };
 $('#tCal').onclick = () => { view = 'cal'; render(); };
 $('#tDay').onclick = () => { view = 'day'; render(); };
+$('#tWeek').onclick = () => { view = 'week'; render(); };
+// ---------- Week view: days across, hours down (6 AM to 11 PM). Each video sits in its day and hour ----------
+let weekK = null;
+const ST_NAME = { pending: 'For approval', approved: 'Approved', revision: 'Needs revision' };
+function weekStart(k) { const d = parse(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+function wkChip(p) {
+  const u = thumbUrl(p), t = tOf(p), sched = p.publish_at && (p.publish_to || []).length;
+  const st = p.status === 'approved' && p.pub === 'published' ? 'Posted' : sched && p.status === 'approved' ? '🚀 Scheduled' : ST_NAME[p.status] || 'For approval';
+  return '<button type="button" class="wkv st-' + esc(p.status || 'pending') + (p.pub === 'published' ? ' pubd' : '') + '" data-open="' + esc(p.id) + '" title="' + esc((p.caption || p.file_name || 'Video') + (t ? ' · ' + hm12(t) : '')) + '">' +
+    '<span class="wkt"><span class="timg' + (p.thumb_path ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span></span>' +
+    '<span class="wki">' + (t ? '<b>' + hm12(t) + '</b>' : '') + '<span class="wks">' + esc(st) + '</span>' + (p.caption ? '<span class="wkcap">' + esc(p.caption.slice(0, 40)) + '</span>' : '') + '</span></button>';
+}
+function renderWeek() {
+  const ws = weekStart(weekK || today), keys = [];
+  for (let i = 0; i < 7; i++) { const d = new Date(ws); d.setDate(ws.getDate() + i); keys.push(ymd(d)); }
+  const we = parse(keys[6]), nowH = new Date().getHours();
+  const inWeek = posts.filter(p => keys.includes(p.date)), ups = uploads.filter(u => keys.includes(u.date));
+  const hrs = new Set(); for (let h = 6; h <= 23; h++) hrs.add(h);
+  for (const p of inWeek) if (tOf(p)) hrs.add(+tOf(p).slice(0, 2));
+  const title = MON[ws.getMonth()].slice(0, 3) + ' ' + ws.getDate() + ' – ' + (we.getMonth() !== ws.getMonth() ? MON[we.getMonth()].slice(0, 3) + ' ' : '') + we.getDate() + ', ' + we.getFullYear();
+  let html = '<div class="calhead"><h2>' + title + '</h2><button class="rnd" id="wPrev" aria-label="Previous week">‹</button><button class="btn ghost" id="wNow">This week</button><button class="rnd" id="wNext" aria-label="Next week">›</button></div>';
+  html += '<p class="dhint">' + (owner() ? 'Tap ＋ in any hour to upload a video for that time. Tap a video to open it. Once your client approves, open it and tap Schedule.' : 'Tap a video to watch it, then choose Approved or Needs revision.') + '</p>';
+  html += '<div class="calwrap"><div class="wk"><div class="wkh"></div>' + keys.map(k => { const d = parse(k); return '<button type="button" class="wkh wkd' + (k === today ? ' today' : '') + '" data-dayv="' + k + '">' + WD[d.getDay()] + ' <b>' + d.getDate() + '</b></button>'; }).join('');
+  const untimed = inWeek.filter(p => !tOf(p));
+  if (untimed.length || ups.some(u => !u.time)) {
+    html += '<div class="wkl none">No time</div>' + keys.map(k => '<div class="wkc0">' + untimed.filter(p => p.date === k).map(wkChip).join('') + ups.filter(u => u.date === k && !u.time).map(u => '<div class="wkup">Uploading ' + Math.round(u.pct || 0) + '%</div>').join('') + '</div>').join('');
+  }
+  for (const h of [...hrs].sort((a, b) => a - b)) {
+    const t = pad2(h) + ':00';
+    const any = inWeek.some(p => tOf(p) && +tOf(p).slice(0, 2) === h) || ups.some(u => u.time && +u.time.slice(0, 2) === h);
+    if (!owner() && !any) continue;
+    html += '<div class="wkl">' + hm12(t) + '</div>' + keys.map(k => {
+      const ps = inWeek.filter(p => p.date === k && tOf(p) && +tOf(p).slice(0, 2) === h).sort((a, b) => tOf(a).localeCompare(tOf(b)));
+      const us = ups.filter(u => u.date === k && u.time && +u.time.slice(0, 2) === h);
+      const gone = k < today || (k === today && h < nowH);
+      let c = ps.map(wkChip).join('') + us.map(u => '<div class="wkup">Uploading ' + Math.round(u.pct || 0) + '%</div>').join('');
+      if (owner() && !gone) c += '<button type="button" class="wkadd" data-up="' + k + '" data-upt="' + t + '" aria-label="Upload a video for ' + WD[parse(k).getDay()] + ' ' + hm12(t) + '">＋</button>';
+      return '<div class="wkc' + (gone ? ' gone' : '') + (k === today ? ' today' : '') + '">' + c + '</div>';
+    }).join('');
+  }
+  html += '</div></div><div class="legend"><span><i style="background:#3b82f6"></i>For approval</span><span><i style="background:#16a34a"></i>Approved</span><span><i style="background:#f97316"></i>Needs revision</span><span><i style="background:#0b7a66"></i>Published</span><span>Tap a day name to open its timeline</span></div>';
+  if (!owner() && !inWeek.length) html += '<p class="calnone">No videos this week.</p>';
+  $('#view').innerHTML = html;
+  const go = n => { const d = new Date(ws); d.setDate(d.getDate() + 7 * n); weekK = ymd(d); calM = new Date(d.getFullYear(), d.getMonth(), 1); render(); };
+  $('#wPrev').onclick = () => go(-1); $('#wNext').onclick = () => go(1); $('#wNow').onclick = () => { weekK = null; render(); };
+}
 document.addEventListener('click', e => { const b = e.target.closest('[data-dayv]'); if (!b) return; dayK = b.dataset.dayv; view = 'day'; render(); const v = $('#view'); if (v.getBoundingClientRect().top < 0) scrollTo({ top: v.getBoundingClientRect().top + scrollY - 120 }); });
 // ---------- Day view: an hour-by-hour timeline, 6 AM to 11 PM. Upload into an hour and that's the posting time ----------
 let dayK = today;
