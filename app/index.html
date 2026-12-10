@@ -360,11 +360,15 @@ span.cdone{cursor:default}
 }
 .apb{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
 .apb:hover{border-color:var(--acc)}.apq{display:flex;gap:6px}
+.dnb{border:0;background:none;color:inherit;font:inherit;padding:2px 4px;margin:-2px -4px;border-radius:6px;cursor:pointer}.dnb:hover{background:var(--line)}
+.dhint{color:var(--mute);font-size:14px;margin:-4px 0 10px}.dline{border-bottom:1px solid var(--line)}
+.drow{display:grid;grid-template-columns:90px 1fr;gap:12px;border-top:1px solid var(--line);padding:8px 0;align-items:start}
+.dtime{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;white-space:nowrap}.drow.has .dtime{color:var(--acc)}.dtime.none{white-space:normal}
+.dcards{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}.dcard{width:230px;max-width:100%;display:flex;flex-direction:column;gap:4px}.dtx{font-size:12px;font-weight:700;color:var(--acc)}
+.dcards>.slot.ts{flex:1;min-width:160px}.dcards>.slot.ts.more{flex:0 0 46px;min-width:0;font-size:18px}
+@media(max-width:600px){.drow{grid-template-columns:62px 1fr;gap:8px}.dcard{width:100%}}
 .tsl{font-size:12px;font-weight:700;color:var(--acc);margin:6px 0 2px;letter-spacing:.2px}.tsl.none{color:var(--mute);font-weight:600}
 .slot.ts{min-height:0;padding:9px 8px;font-size:13px;font-weight:600;flex-direction:row;gap:6px;border-style:dashed}
-#tsList{list-style:none;margin:0;padding:0;display:grid;gap:8px}#tsList li{display:flex;gap:8px}#tsList li.none{color:var(--mute);font-size:14px}
-#tsList input{flex:1;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#tsList .btn{width:auto;padding:0 14px}
-.tsq{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tsq small{color:var(--mute)}.tsq button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.tsq button:hover{border-color:var(--acc)}.apq .apb.ready{flex:1}.apb.apm{width:auto;flex:0 0 38px;text-align:center;padding:0}
 .plan{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:4px 8px}.plan span{white-space:nowrap}
 .plan input{flex:1;min-width:0;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}.apb.ready{border-color:var(--acc);color:var(--acc);font-weight:600}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
 #apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
@@ -431,6 +435,7 @@ span.cdone{cursor:default}
 
   <nav class="tabs" role="tablist">
     <button role="tab" id="tCal" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button role="tab" id="tDay" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Day</button>
     <button role="tab" id="tGrid" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h5v5H3zm6.5 0h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5zM3 16h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5z"/></svg>All posts</button>
     <button role="tab" id="tPool" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span id="tPoolT">Pools</span></button>
   </nav>
@@ -560,17 +565,6 @@ span.cdone{cursor:default}
       <button class="btn ghost" id="apOff" type="button" hidden>Cancel auto-post</button>
     </div>
     <button class="btn ghost" id="apX" type="button">Close</button>
-  </div>
-</div>
-<div class="modal" id="tsMenu" role="dialog" aria-modal="true" aria-labelledby="tsT">
-  <div class="dbox cu">
-    <h3 id="tsT">Posting times for this board</h3>
-    <p>These times show inside every day of the calendar. Upload a video straight into a time, and it posts then once the client approves.</p>
-    <ul id="tsList"></ul>
-    <button class="btn ghost" id="tsAdd" type="button">+ Add a time</button>
-    <div class="tsq" id="tsQ"><small>Quick sets:</small> <button type="button" data-tsq="18:00">1 a day · 6 PM</button><button type="button" data-tsq="09:00,18:00">2 a day</button><button type="button" data-tsq="09:00,13:00,18:00">3 a day</button></div>
-    <div class="dmb"><button class="btn" id="tsSave" type="button">Save times</button></div>
-    <button class="btn ghost" id="tsX" type="button">Close</button>
   </div>
 </div>
 <datalist id="poolNames"></datalist>
@@ -1486,8 +1480,8 @@ function thumbUrl(p) {
 }
 const selHtml = (opts, val, attr, label) => { const v = opts.some(x => x[0] === val) ? val : opts[0][0]; return '<select class="pill ' + (v || 'unsched') + '" ' + attr + ' aria-label="' + label + '">' + opts.map(([x, l]) => '<option value="' + x + '"' + (v === x ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'; };
 const staticPill = (opts, val) => { const o = opts.find(x => x[0] === val); return o && val ? '<span class="pill static ' + val + '">' + o[1] + '</span>' : ''; };
-// ---------- Posting times: each board's daily time slots, shown inside every calendar day ----------
-const slotsOf = () => [...(board?.post_defaults?.slots || [])].sort();
+// ---------- Posting times: shown on cards in the month, and as an hourly timeline in the Day view ----------
+const slotsOf = () => [];   // hourly slots live in the Day view now
 const hhmm = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 const tOf = p => (p.publish_at && (p.publish_to || []).length) ? hhmm(new Date(p.publish_at)) : (p.plan_time || '');
 function timeDay(k, list, ups) {
@@ -1504,27 +1498,6 @@ function timeDay(k, list, ups) {
   if ((rest.length || restU.length) && h) h += '<div class="tsl none">No time set</div>';
   return h + rest.map(vidBox).join('') + restU.map(upBox).join('');
 }
-let tsDraft = [];
-function paintTimes() {
-  $('#tsList').innerHTML = tsDraft.length ? tsDraft.map((t, i) => '<li><input type="time" data-tsi="' + i + '" value="' + esc(t) + '" aria-label="Posting time ' + (i + 1) + '"><button type="button" class="btn ghost" data-tsx="' + i + '" aria-label="Remove this time">✕</button></li>').join('') : '<li class="none">No times yet. Add one or pick a quick set below.</li>';
-  $('#tsAdd').disabled = tsDraft.length >= 6;
-}
-function openTimes() { tsDraft = slotsOf(); paintTimes(); $('#tsMenu').classList.add('on'); }
-$('#tsList').addEventListener('input', e => { const i = e.target.dataset.tsi; if (i != null) tsDraft[i] = e.target.value; });
-$('#tsList').addEventListener('click', e => { const b = e.target.closest('[data-tsx]'); if (b) { tsDraft.splice(+b.dataset.tsx, 1); paintTimes(); } });
-$('#tsAdd').onclick = () => { if (tsDraft.length < 6) { tsDraft.push(tsDraft.length ? pad2(Math.min(23, +tsDraft[tsDraft.length - 1].slice(0, 2) + 3)) + ':00' : '09:00'); paintTimes(); } };
-$('#tsQ').addEventListener('click', e => { const b = e.target.closest('[data-tsq]'); if (b) { tsDraft = b.dataset.tsq.split(','); paintTimes(); } });
-$('#tsX').onclick = () => $('#tsMenu').classList.remove('on');
-$('#tsMenu').addEventListener('click', e => { if (e.target.id === 'tsMenu') $('#tsMenu').classList.remove('on'); });
-$('#tsSave').onclick = async () => {
-  const slots = [...new Set(tsDraft.filter(t => /^\d{2}:\d{2}$/.test(t)))].sort();
-  const def = { ...(board.post_defaults || {}), slots };
-  const { error } = await sb.from('boards').update({ post_defaults: def }).eq('id', board.id);
-  if (error) return fail('Could not save the posting times', error);
-  board.post_defaults = def; $('#tsMenu').classList.remove('on'); render();
-  toast(slots.length ? 'Posting times saved: ' + slots.map(hm12).join(', ') : 'Posting times removed.', true);
-};
-
 // ---------- Auto-post to Facebook and Instagram ----------
 // The schedule is saved on the video. A Supabase function (supabase/functions/publisher) posts it on time.
 let myPages = null, apPost = null;
@@ -1780,8 +1753,8 @@ function render() {
   $('#cPen').textContent = posts.filter(p => p.status === 'pending').length;
   if ((!owner() || !trk().on) && view === 'pools') view = 'cal';
   $('#tPoolT').textContent = trk().pl; $('#tPool').hidden = !owner() || !trk().on;
-  $('#tGrid').setAttribute('aria-selected', view === 'grid'); $('#tCal').setAttribute('aria-selected', view === 'cal'); $('#tPool').setAttribute('aria-selected', view === 'pools');
-  view === 'grid' ? renderGrid() : view === 'pools' ? renderPools() : renderCal();
+  $('#tGrid').setAttribute('aria-selected', view === 'grid'); $('#tCal').setAttribute('aria-selected', view === 'cal'); $('#tDay').setAttribute('aria-selected', view === 'day'); $('#tPool').setAttribute('aria-selected', view === 'pools');
+  view === 'grid' ? renderGrid() : view === 'pools' ? renderPools() : view === 'day' ? renderDay() : renderCal();
   refreshWarn(); if (owner()) fillPoolList();
 }
 function renderCal() {
@@ -1789,18 +1762,18 @@ function renderCal() {
   const start = new Date(y, m, 1); start.setDate(1 - ((start.getDay() - 1 + 7) % 7));
   const end = new Date(y, m + 1, 0); const cells = Math.ceil((Math.round((end - start) / 864e5) + 1) / 7) * 7;
   const byDay = {}; for (const p of posts) (byDay[p.date] = byDay[p.date] || []).push(p);
-  let html = '<div class="calhead"><h2>' + MON[m] + ' ' + y + '</h2><button class="rnd" id="prev" aria-label="Previous month">‹</button><button class="btn ghost" id="now">Today</button><button class="rnd" id="next" aria-label="Next month">›</button>' + (owner() ? '<button class="btn ghost" id="calTimes" type="button">🕒 ' + (slotsOf().length ? 'Posting times' : 'Set posting times') + '</button>' : '') + '</div><p class="swipe">Swipe left or right to see the whole week \u2194</p><div class="calwrap"><div class="cal">';
+  let html = '<div class="calhead"><h2>' + MON[m] + ' ' + y + '</h2><button class="rnd" id="prev" aria-label="Previous month">‹</button><button class="btn ghost" id="now">Today</button><button class="rnd" id="next" aria-label="Next month">›</button></div><p class="swipe">Swipe left or right to see the whole week \u2194</p><div class="calwrap"><div class="cal">';
   html += COLS.map(i => '<div class="dow">' + WD[i] + '</div>').join('');
   for (let i = 0; i < cells; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const k = ymd(d), list = (byDay[k] || []).sort((a, b) => String(a.added).localeCompare(String(b.added))), ups = uploads.filter(u => u.date === k);
-    let inner = owner() ? timeDay(k, list, ups) : list.map(vidBox).join('') + ups.map(upBox).join('');
+    let inner = timeDay(k, list, ups);
     if (!list.length && !ups.length) {
       if (owner()) inner = (slotsOf().length && k >= today ? timeDay(k, [], []) : '<button class="slot" data-up="' + k + '">' + UP + '<span>Upload video</span></button>') + '<textarea class="note" data-dnote="' + k + '" placeholder="Add a note…" aria-label="Note">' + esc(days[k]?.note || '') + '</textarea>' + dayStatus(k);
       else inner = days[k]?.note ? '<p class="ro mute">' + esc(days[k].note) + '</p>' : '';
     }
     const isEmpty = !list.length && !ups.length && !(days[k]?.note);
-    html += '<div class="day' + (d.getMonth() !== m ? ' out' : '') + (k === today ? ' today' : '') + (isEmpty ? ' empty' : '') + '" data-day="' + k + '"><div class="dn"><span>' + d.getDate() + ' <span class="wd">' + WD[d.getDay()] + '</span></span>' +
+    html += '<div class="day' + (d.getMonth() !== m ? ' out' : '') + (k === today ? ' today' : '') + (isEmpty ? ' empty' : '') + '" data-day="' + k + '"><div class="dn"><button type="button" class="dnb" data-dayv="' + k + '" title="Open this day\u2019s timeline">' + d.getDate() + ' <span class="wd">' + WD[d.getDay()] + '</span></button>' +
       (owner() ? '<span class="acts">' + ((list.length || ups.length) ? '<button class="add" data-up="' + k + '" aria-label="Add another video">+</button>' : '') + '<button class="dmenu" data-dmenu="' + k + '" aria-label="Swap or copy this day" title="Swap or copy this day">⇄</button></span>' : '') + '</div>' + inner + '</div>';
   }
   const ym = y + '-' + pad(m + 1);
@@ -1816,7 +1789,6 @@ function renderCal() {
   $('#prev').onclick = () => goMonth(new Date(y, m - 1, 1));
   $('#next').onclick = () => goMonth(new Date(y, m + 1, 1));
   $('#now').onclick = () => goMonth(new Date());
-  if ($('#calTimes')) $('#calTimes').onclick = openTimes;
 }
 function renderGrid() {
   const v = $('#view');
@@ -1866,6 +1838,39 @@ function closeModal() { $('#modal').classList.remove('on'); $('.box').classList.
 $('#file').onchange = e => { addFiles(e.target.files, upDate, upInto, upTime); upInto = null; upTime = null; e.target.value = ''; };
 $('#tGrid').onclick = () => { view = 'grid'; render(); };
 $('#tCal').onclick = () => { view = 'cal'; render(); };
+$('#tDay').onclick = () => { view = 'day'; render(); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-dayv]'); if (!b) return; dayK = b.dataset.dayv; view = 'day'; render(); const v = $('#view'); if (v.getBoundingClientRect().top < 0) scrollTo({ top: v.getBoundingClientRect().top + scrollY - 120 }); });
+// ---------- Day view: an hour-by-hour timeline, 6 AM to 11 PM. Upload into an hour and that's the posting time ----------
+let dayK = today;
+const WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function renderDay() {
+  const k = dayK, d = parse(k), past = k < today;
+  const list = posts.filter(p => p.date === k), ups = uploads.filter(u => u.date === k);
+  const hrs = new Set(); for (let h = 6; h <= 23; h++) hrs.add(h);
+  for (const p of list) if (tOf(p)) hrs.add(+tOf(p).slice(0, 2));
+  for (const u of ups) if (u.time) hrs.add(+u.time.slice(0, 2));
+  let html = '<div class="calhead"><h2>' + WDL[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '</h2><button class="rnd" id="dPrev" aria-label="Previous day">‹</button><button class="btn ghost" id="dNow">Today</button><button class="rnd" id="dNext" aria-label="Next day">›</button></div>';
+  html += '<p class="dhint">' + (owner() ? (past ? 'This day has passed.' : 'Upload a video into an hour. Once your client approves it, tap Schedule and it posts at that time.') : 'Watch each video and tap Approved or Needs revision.') + '</p><div class="dline">';
+  const card = (p, t) => '<div class="dcard">' + (tOf(p) && tOf(p) !== t ? '<span class="dtx">' + hm12(tOf(p)) + '</span>' : '') + vidBox(p) + '</div>';
+  const untimed = list.filter(p => !tOf(p)), untU = ups.filter(u => !u.time);
+  if (untimed.length || untU.length) html += '<div class="drow has"><div class="dtime none">No time set</div><div class="dcards">' + untimed.map(p => card(p, '')).join('') + untU.map(upBox).join('') + '</div></div>';
+  let shown = 0;
+  for (const h of [...hrs].sort((a, b) => a - b)) {
+    const t = pad2(h) + ':00';
+    const ps = list.filter(p => tOf(p) && +tOf(p).slice(0, 2) === h).sort((a, b) => tOf(a).localeCompare(tOf(b))), us = ups.filter(u => u.time && +u.time.slice(0, 2) === h);
+    if (!owner() && !ps.length && !us.length) continue;
+    if ((past || (k === today && h < new Date().getHours())) && !ps.length && !us.length) continue;   // no empty slots for hours already gone
+    let c = ps.map(p => card(p, t)).join('') + us.map(upBox).join('');
+    if (owner() && !past) c += (ps.length || us.length)
+      ? '<button class="slot ts more" data-up="' + k + '" data-upt="' + t + '" aria-label="Add another video at ' + hm12(t) + '" title="Add another video at ' + hm12(t) + '">＋</button>'
+      : '<button class="slot ts" data-up="' + k + '" data-upt="' + t + '">＋ Upload for ' + hm12(t) + '</button>';
+    html += '<div class="drow' + (ps.length || us.length ? ' has' : '') + '"><div class="dtime">' + hm12(t) + '</div><div class="dcards">' + c + '</div></div>'; shown++;
+  }
+  if (!shown && !untimed.length && !untU.length) html += '<p class="calnone">No videos on this day.</p>';
+  $('#view').innerHTML = html + '</div>';
+  const go = n => { const x = parse(dayK); x.setDate(x.getDate() + n); dayK = ymd(x); calM = new Date(x.getFullYear(), x.getMonth(), 1); render(); };
+  $('#dPrev').onclick = () => go(-1); $('#dNext').onclick = () => go(1); $('#dNow').onclick = () => { dayK = today; render(); };
+}
 $('#tPool').onclick = () => { view = 'pools'; render(); };
 const V = $('#view');
 V.addEventListener('submit', async e => {
