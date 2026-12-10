@@ -1514,6 +1514,11 @@ async function openAp(p) {
     if (!$('#apIg').disabled) $('#apIg').checked = (scheduled ? to : dto).includes('instagram');
     let when = p.publish_at ? new Date(p.publish_at) : new Date(p.date + 'T' + (def.time || '09:00'));
     if (!p.publish_at && when < new Date(Date.now() + 5 * 60000)) { when = new Date(Date.now() + 15 * 60000); when.setMinutes(Math.ceil(when.getMinutes() / 5) * 5, 0, 0); }
+    // Several videos on one day: start the next one 3 hours after the last scheduled time that day, so they don't all post at once
+    if (!p.publish_at) {
+      const taken = posts.filter(x => x !== p && x.publish_at && (x.publish_to || []).length && localInput(new Date(x.publish_at)).slice(0, 10) === localInput(when).slice(0, 10)).map(x => +new Date(x.publish_at));
+      for (let i = 0; i < 8 && taken.some(t => Math.abs(t - when) < 60 * 60000); i++) when = new Date(Math.max(...taken) + 3 * 3600e3);
+    }
     $('#apWhen').value = localInput(when);
     $('#apCap').value = p.publish_caption || (p.caption || '');
     $('#apSave').textContent = scheduled ? 'Save changes' : 'Schedule'; $('#apOff').hidden = !scheduled;
