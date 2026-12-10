@@ -295,7 +295,7 @@ span.cdone{cursor:default}
 .bn{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ff3b5c;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg,#fff)}
 .bpanel{position:absolute;right:0;top:50px;width:340px;max-width:calc(100vw - 24px);max-height:70vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);z-index:40}
 .bph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
-.bph span{white-space:nowrap}
+.bph span{white-space:nowrap}.bph.bsub{font-size:13px;color:var(--acc);border-top:0}
 .bph .bacts{display:flex;gap:4px;align-items:center}
 #bSnd{color:var(--mute)!important}
 .bph button{border:0;background:none;color:#ff3b5c;font-weight:600;font-size:13px;cursor:pointer;padding:4px}
@@ -359,7 +359,7 @@ span.cdone{cursor:default}
   .ptab th,.ptab td{padding:8px}
 }
 .apb{display:block;width:100%;text-align:left;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px;overflow-wrap:anywhere}
-.apb:hover{border-color:var(--acc)}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
+.apb:hover{border-color:var(--acc)}.apb.ready{border-color:var(--acc);color:var(--acc);font-weight:600}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
 #apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
 #apMenu .ck{display:flex;align-items:center;gap:8px;font-size:14px}#apMenu .ck input{width:18px;height:18px}
 #apMenu input[type=datetime-local],#apMenu textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -1098,6 +1098,10 @@ const timers = {};
 function debounce(key, fn, ms = 450) { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms); }
 async function savePost(p, fields) {
   Object.assign(p, fields);
+  // Same rule as the database: a video that is no longer approved loses its posting schedule
+  if (fields.status && fields.status !== 'approved' && p.publish_at && !Object.values(p.publish_state || {}).some(x => x?.status === 'done')) {
+    Object.assign(p, { publish_at: null, publish_to: [], publish_state: {} }); if (p.pub === 'scheduled') p.pub = '';
+  }
   const { error } = await sb.from('posts').update(fields).eq('id', p.id);
   if (error) fail('Could not save', error);
 }
@@ -1470,7 +1474,7 @@ const AP_NAMES = { facebook: 'FB', instagram: 'IG' };
 const apWhenTxt = iso => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function apInfo(p) {
   const to = p.publish_to || [], st = p.publish_state || {};
-  if (!p.publish_at || !to.length) return { cls: '', txt: '🚀 Auto-post to Facebook / Instagram' };
+  if (!p.publish_at || !to.length) return { cls: 'ready', txt: '📅 Ready to schedule · set the posting time' };
   const names = to.map(t => AP_NAMES[t] || t).join(' + ');
   if (to.every(t => st[t]?.status === 'done')) return { cls: 'ok', txt: '✓ Posted to ' + names };
   if (to.some(t => st[t]?.status === 'failed')) return { cls: 'bad', txt: '⚠ Auto-post failed. Tap to see why' };
@@ -1503,9 +1507,10 @@ async function openAp(p) {
     $('#apPage').innerHTML = pages.map(x => '<option value="' + esc(x.page_id) + '">' + esc(x.page_name + (x.ig_username ? '  (IG @' + x.ig_username + ')' : '')) + '</option>').join('');
     $('#apPage').value = pages.some(x => x.page_id === board.social_page) ? board.social_page : pages[0].page_id;
     apPaintPage();
-    $('#apFb').checked = scheduled ? to.includes('facebook') : true;
-    if (!$('#apIg').disabled) $('#apIg').checked = scheduled ? to.includes('instagram') : true;
-    let when = p.publish_at ? new Date(p.publish_at) : new Date(p.date + 'T09:00');
+    const def = board.post_defaults || {}, dto = def.to?.length ? def.to : ['facebook', 'instagram'];
+    $('#apFb').checked = (scheduled ? to : dto).includes('facebook');
+    if (!$('#apIg').disabled) $('#apIg').checked = (scheduled ? to : dto).includes('instagram');
+    let when = p.publish_at ? new Date(p.publish_at) : new Date(p.date + 'T' + (def.time || '09:00'));
     if (!p.publish_at && when < new Date(Date.now() + 5 * 60000)) { when = new Date(Date.now() + 15 * 60000); when.setMinutes(Math.ceil(when.getMinutes() / 5) * 5, 0, 0); }
     $('#apWhen').value = localInput(when);
     $('#apCap').value = p.publish_caption || (p.caption || '');
@@ -1571,13 +1576,16 @@ $('#apSave').onclick = async () => {
     board.social_page = page;
   }
   await savePost(p, { publish_at: when.toISOString(), publish_to: to, publish_caption: $('#apCap').value.trim(), publish_state: {}, pub: 'scheduled' });
-  closeAp(); render(); if (cur === p) paintStatus();
+  // Remember this board's usual time and networks, so the next video is pre-filled the same way
+  const def = { time: pad2(when.getHours()) + ':' + pad2(when.getMinutes()), to };
+  if (JSON.stringify(def) !== JSON.stringify(board.post_defaults || {})) { board.post_defaults = def; sb.from('boards').update({ post_defaults: def }).eq('id', board.id).then(() => {}); }
+  closeAp(); render(); if (cur === p) paintStatus(); checkComments();
   toast('Scheduled for ' + apWhenTxt(p.publish_at) + '. It posts by itself, even if your computer is off.', true);
 };
 $('#apOff').onclick = async () => {
   const p = apPost; if (!p) return;
   await savePost(p, { publish_at: null, publish_to: [], publish_state: {}, pub: '' });
-  closeAp(); render(); if (cur === p) paintStatus(); toast('Auto-post cancelled.', true);
+  closeAp(); render(); if (cur === p) paintStatus(); checkComments(); toast('Auto-post cancelled.', true);
 };
 
 function statusBtns(p) {
@@ -1918,31 +1926,38 @@ function ago(t) {
   const d = Math.round(h / 24); return d === 1 ? 'yesterday' : d + ' days ago';
 }
 function paintBell() {
-  const n = unread.length;
+  const n = unread.length + ready.length;
   $('#bellN').hidden = !n; $('#bellN').textContent = n > 99 ? '99+' : n; $('#bell').classList.toggle('on', !!n);
-  $('#bell').setAttribute('aria-label', n ? n + ' new comment' + (n > 1 ? 's' : '') : 'No new comments');
+  $('#bell').setAttribute('aria-label', n ? (ready.length ? ready.length + ' ready to schedule, ' : '') + unread.length + ' new comment' + (unread.length === 1 ? '' : 's') : 'No new comments');
   document.title = (n ? '(' + n + ') ' : '') + baseTitle;
   if (!$('#bpanel').hidden) paintPanel();
 }
 function paintPanel() {
-  let h = '<div class="bph"><span>New comments</span><span class="bacts"><button type="button" id="bSnd" title="Notification sound" aria-label="Notification sound'+ (soundOn() ? ' on' : ' off') +'">' + (soundOn() ? '🔔 On' : '🔕 Off') + '</button>' + (unread.length ? '<button type="button" id="bAll">Mark all as read</button>' : '') + '</span></div>';
+  let h = '<div class="bph"><span>Notifications</span><span class="bacts"><button type="button" id="bSnd" title="Notification sound" aria-label="Notification sound'+ (soundOn() ? ' on' : ' off') +'">' + (soundOn() ? '🔔 On' : '🔕 Off') + '</button>' + (unread.length ? '<button type="button" id="bAll">Mark all as read</button>' : '') + '</span></div>';
+  if (ready.length) h += '<div class="bph bsub"><span>📅 Approved, ready to schedule</span></div>' + ready.map(r => {
+    const b = boards.find(x => x.id === r.board_id);
+    return '<button type="button" class="bitem" data-rs="' + esc(r.id) + '" data-bb="' + esc(r.board_id) + '" data-bd="' + esc(r.date || '') + '"><b>' + esc(b ? b.name : 'Board') + ' · ' + esc(nice(String(r.date).slice(0, 10))) + '</b>' +
+      '<span class="bt">' + esc((r.caption || r.file_name || 'Video').slice(0, 90)) + '</span><span class="bw">Tap to set the posting time</span></button>';
+  }).join('');
+  if (ready.length && unread.length) h += '<div class="bph bsub"><span>💬 New comments</span></div>';
   h += unread.length ? unread.map(c => {
     const b = boards.find(x => x.id === c.posts?.board_id);
     return '<button type="button" class="bitem" data-bc="' + esc(c.post_id) + '" data-bb="' + esc(c.posts?.board_id || '') + '" data-bd="' + esc(c.posts?.date || '') + '"><b>' + esc(c.by_name) + '</b>' +
       '<span class="bw">' + esc(b ? b.name : 'Board') + (c.posts?.date ? ' · ' + esc(nice(String(c.posts.date).slice(0, 10))) + ' video' : '') + ' · ' + ago(c.created_at) + '</span>' +
       '<span class="bt">' + esc(c.body) + '</span></button>';
-  }).join('') : '<div class="bnone">You’re all caught up. New client comments will show here.</div>';
+  }).join('') : (ready.length ? '' : '<div class="bnone">You’re all caught up. Client comments and approvals will show here.</div>');
   $('#bpanel').innerHTML = h;
   if ($('#bAll')) $('#bAll').onclick = e => { e.stopPropagation(); markAll(); };
   $('#bSnd').onclick = e => { e.stopPropagation(); const on = !soundOn(); try { localStorage.setItem('ccs-sound', on ? 'on' : 'off'); } catch (err) {} unlockSound(); if (on) ding(); paintPanel(); };
   $('#bpanel').querySelectorAll('[data-bc]').forEach(el => el.onclick = () => goComment(el.dataset.bc, el.dataset.bb, el.dataset.bd));
+  $('#bpanel').querySelectorAll('[data-rs]').forEach(el => el.onclick = () => goSchedule(el.dataset.rs, el.dataset.bb, el.dataset.bd));
 }
 function togglePanel(open) {
   const on = open ?? $('#bpanel').hidden;
   $('#bpanel').hidden = !on; $('#bell').setAttribute('aria-expanded', on);
   if (on) paintPanel();
 }
-async function goComment(postId, boardId, date) {
+async function goComment(postId, boardId, date, noOpen) {
   togglePanel(false);
   if (boardId && board && boardId !== board.id) {
     const nb = boards.find(b => b.id === boardId);
@@ -1951,10 +1966,27 @@ async function goComment(postId, boardId, date) {
   if (date) { const d = new Date(String(date).slice(0, 10) + 'T00:00:00'); if (!isNaN(d)) calM = new Date(d.getFullYear(), d.getMonth(), 1); }
   if (view === 'pools') view = 'cal';
   render();
+  if (noOpen) return;
   if (posts.some(p => p.id === postId)) openPost(postId); else toast('That video was removed.');
+}
+// Approved videos across all boards that still need a posting time
+let ready = [], heardReady = null;
+async function checkReady() {
+  const { data, error } = await sb.from('posts').select('id, board_id, date, caption, file_name')
+    .eq('status', 'approved').is('publish_at', null).neq('pub', 'published').not('drive_file_id', 'is', null).order('date').limit(50);
+  if (error || !data) return;
+  ready = data;
+  const ids = new Set(ready.map(r => r.id));
+  if (heardReady && ready.some(r => !heardReady.has(r.id))) ding();
+  heardReady = ids;
+}
+async function goSchedule(postId, boardId, date) {
+  await goComment(postId, boardId, date, true);
+  const p = findPost(postId); if (p) openAp(p);
 }
 async function checkComments() {
   if (!owner() || !user) return;
+  await checkReady();
   const { data, error } = await sb.from('comments').select('id, post_id, by_name, body, from_owner, created_at, posts!inner(board_id, date)')
     .eq('from_owner', false).gt('created_at', seen().since).order('created_at', { ascending: false }).limit(100);
   if (error || !data) return;

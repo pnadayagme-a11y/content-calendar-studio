@@ -109,6 +109,12 @@ export async function handle(req) {
     const state = { ...(post.publish_state || {}) };
     const todo = (post.publish_to || []).filter(t => !['done', 'failed'].includes(state[t]?.status) && !(state[t]?.next > now));
     if (!todo.length) continue;
+    // Missed by more than a day (for example the poster was switched off): don't post it by surprise
+    if (Date.now() - Date.parse(post.publish_at) > 24 * 3600e3 && todo.every(t => !state[t])) {
+      for (const t of todo) state[t] = { status: 'failed', error: 'The posting time passed more than a day ago, so it was not posted. Set a new time to post it.' };
+      await rest('posts?id=eq.' + post.id, { method: 'PATCH', body: JSON.stringify({ publish_state: state }) });
+      report.push(post.id + ': missed'); continue;
+    }
     if (state._lock && Date.now() - Date.parse(state._lock) < 10 * 60000) continue;   // another run is on it
     state._lock = new Date().toISOString();
     await rest('posts?id=eq.' + post.id, { method: 'PATCH', body: JSON.stringify({ publish_state: state }) });

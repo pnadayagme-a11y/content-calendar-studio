@@ -621,3 +621,19 @@ revoke all on function public.disconnect_pages() from public;
 grant execute on function public.disconnect_pages() to authenticated;
 -- The cron job that runs supabase/functions/publisher every 5 minutes is set up separately
 -- (autopost.sql given to the owner), because it contains the CRON_SECRET.
+-- Each board remembers its usual posting time and networks: {"time":"18:00","to":["facebook","instagram"]}
+alter table public.boards add column if not exists post_defaults jsonb not null default '{}';
+
+-- Only approved videos can stay scheduled: if a video leaves Approved, its schedule is cleared
+create or replace function public.clear_schedule_unapproved() returns trigger language plpgsql as $$
+begin
+  if new.status is distinct from 'approved' and old.status = 'approved' and new.publish_at is not null
+     and not exists (select 1 from jsonb_each(new.publish_state) e where e.value->>'status' = 'done') then
+    new.publish_at := null; new.publish_to := '{}'; new.publish_state := '{}';
+    if new.pub = 'scheduled' then new.pub := ''; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists posts_clear_schedule on public.posts;
+create trigger posts_clear_schedule before update of status on public.posts
+for each row execute function public.clear_schedule_unapproved();
