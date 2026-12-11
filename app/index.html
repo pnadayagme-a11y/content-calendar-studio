@@ -376,7 +376,7 @@ span.cdone{cursor:default}
 .wkup{font-size:11px;color:var(--acc);padding:6px;border:1px dashed var(--acc);border-radius:6px}
 @media(hover:none){.wkadd{opacity:.7}}
 .dnb{border:0;background:none;color:inherit;font:inherit;padding:2px 4px;margin:-2px -4px;border-radius:6px;cursor:pointer}.dnb:hover{background:var(--line)}
-.dhint{color:var(--mute);font-size:14px;margin:-4px 0 10px}.dline{border-bottom:1px solid var(--line)}
+.dback{width:auto;margin-bottom:8px}.dhint{color:var(--mute);font-size:14px;margin:-4px 0 10px}.dline{border-bottom:1px solid var(--line)}
 .drow{display:grid;grid-template-columns:90px 1fr;gap:12px;border-top:1px solid var(--line);padding:8px 0;align-items:start}
 .dtime{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;white-space:nowrap}.drow.has .dtime{color:var(--acc)}.dtime.none{white-space:normal}
 .dcards{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}.dcard{width:230px;max-width:100%;display:flex;flex-direction:column;gap:4px}.dtx{font-size:12px;font-weight:700;color:var(--acc)}
@@ -453,7 +453,7 @@ span.cdone{cursor:default}
   <nav class="tabs" role="tablist">
     <button role="tab" id="tCal" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
     <button role="tab" id="tWeek" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 9v12M15 9v12"/></svg>Week</button>
-    <button role="tab" id="tDay" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Day</button>
+    <button role="tab" id="tDay" aria-selected="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Day</button>
     <button role="tab" id="tGrid" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h5v5H3zm6.5 0h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5zM3 16h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5z"/></svg>All posts</button>
     <button role="tab" id="tPool" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span id="tPoolT">Pools</span></button>
   </nav>
@@ -1832,7 +1832,7 @@ function render() {
   $('#cPen').textContent = posts.filter(p => p.status === 'pending').length;
   if ((!owner() || !trk().on) && view === 'pools') view = 'cal';
   $('#tPoolT').textContent = trk().pl; $('#tPool').hidden = !owner() || !trk().on;
-  $('#tGrid').setAttribute('aria-selected', view === 'grid'); $('#tCal').setAttribute('aria-selected', view === 'cal'); $('#tDay').setAttribute('aria-selected', view === 'day'); $('#tWeek').setAttribute('aria-selected', view === 'week'); $('#tPool').setAttribute('aria-selected', view === 'pools');
+  $('#tGrid').setAttribute('aria-selected', view === 'grid'); $('#tCal').setAttribute('aria-selected', view === 'cal'); $('#tDay').setAttribute('aria-selected', view === 'day'); $('#tWeek').setAttribute('aria-selected', view === 'week' || view === 'day'); $('#tPool').setAttribute('aria-selected', view === 'pools');
   view === 'grid' ? renderGrid() : view === 'pools' ? renderPools() : view === 'day' ? renderDay() : view === 'week' ? renderWeek() : renderCal();
   refreshWarn(); if (owner()) fillPoolList();
 }
@@ -1992,7 +1992,7 @@ function renderDay() {
   const hrs = new Set(); for (let h = 6; h <= 23; h++) hrs.add(h);
   for (const p of list) if (tOf(p)) hrs.add(+tOf(p).slice(0, 2));
   for (const u of ups) if (u.time) hrs.add(+u.time.slice(0, 2));
-  let html = '<div class="calhead"><h2>' + WDL[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '</h2><button class="rnd" id="dPrev" aria-label="Previous day">‹</button><button class="btn ghost" id="dNow">Today</button><button class="rnd" id="dNext" aria-label="Next day">›</button></div>';
+  let html = '<button type="button" class="btn ghost dback" id="dBack">‹ Back to week</button><div class="calhead"><h2>' + WDL[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '</h2><button class="rnd" id="dPrev" aria-label="Previous day">‹</button><button class="btn ghost" id="dNow">Today</button><button class="rnd" id="dNext" aria-label="Next day">›</button></div>';
   html += '<p class="dhint">' + (owner() ? (past ? 'This day has passed.' : 'Upload a video into an hour. Once your client approves it, tap Schedule and it posts at that time.') : 'Watch each video and tap Approved or Needs revision.') + '</p><div class="dline">';
   const card = (p, t) => '<div class="dcard">' + (tOf(p) && tOf(p) !== t ? '<span class="dtx">' + hm12(tOf(p)) + '</span>' : '') + vidBox(p) + '</div>';
   const untimed = list.filter(p => !tOf(p)), untU = ups.filter(u => !u.time);
@@ -2012,6 +2012,7 @@ function renderDay() {
   if (!shown && !untimed.length && !untU.length) html += '<p class="calnone">No videos on this day.</p>';
   $('#view').innerHTML = html + '</div>';
   const go = n => { const x = parse(dayK); x.setDate(x.getDate() + n); dayK = ymd(x); calM = new Date(x.getFullYear(), x.getMonth(), 1); render(); };
+  $('#dBack').onclick = () => { weekK = dayK; view = 'week'; render(); };
   $('#dPrev').onclick = () => go(-1); $('#dNext').onclick = () => go(1); $('#dNow').onclick = () => { dayK = today; render(); };
 }
 $('#tPool').onclick = () => { view = 'pools'; render(); };
