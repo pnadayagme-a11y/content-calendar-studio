@@ -107,12 +107,13 @@ export async function handle(req) {
 
   const posts = await rest('posts?' + new URLSearchParams({
     select: 'id,board_id,drive_file_id,publish_at,publish_to,publish_caption,publish_state,status,pub',
-    publish_at: 'lte.' + now, status: 'eq.approved', publish_to: 'neq.{}', order: 'publish_at.asc', limit: '20',
+    publish_at: 'lte.' + now, status: 'eq.approved', publish_to: 'ov.{facebook,instagram}', order: 'publish_at.asc', limit: '20',
   }));
   for (const post of posts || []) {
     if (Date.now() - began > BUDGET_MS) break;
     const state = { ...(post.publish_state || {}) };
-    const todo = (post.publish_to || []).filter(t => !['done', 'failed'].includes(state[t]?.status) && !(state[t]?.next > now));
+    const targets = (post.publish_to || []).filter(t => t === 'facebook' || t === 'instagram');   // 'reminder' is handled in the app
+    const todo = targets.filter(t => !['done', 'failed'].includes(state[t]?.status) && !(state[t]?.next > now));
     if (!todo.length) continue;
     // Missed by more than a day (for example the poster was switched off): don't post it by surprise
     if (Date.now() - Date.parse(post.publish_at) > 24 * 3600e3 && todo.every(t => !state[t])) {
@@ -151,7 +152,7 @@ export async function handle(req) {
       }
     } finally {
       delete state._lock;
-      const all = (post.publish_to || []).every(t => state[t]?.status === 'done');
+      const all = targets.every(t => state[t]?.status === 'done');
       await rest('posts?id=eq.' + post.id, { method: 'PATCH', body: JSON.stringify(all ? { publish_state: state, pub: 'published' } : { publish_state: state }) });
     }
   }

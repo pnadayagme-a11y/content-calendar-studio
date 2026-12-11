@@ -385,11 +385,13 @@ span.cdone{cursor:default}
 .tsl{font-size:12px;font-weight:700;color:var(--acc);margin:6px 0 2px;letter-spacing:.2px}.tsl.none{color:var(--mute);font-weight:600}
 .slot.ts{min-height:0;padding:9px 8px;font-size:13px;font-weight:600;flex-direction:row;gap:6px;border-style:dashed}
 .plan{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:4px 8px}.plan span{white-space:nowrap}
-.plan input{flex:1;min-width:0;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}.apb.ready{border-color:var(--acc);color:var(--acc);font-weight:600}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
+.plan input{flex:1;min-width:0;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}.apb.due{border-style:solid;border-color:#f59e0b;background:rgba(245,158,11,.14);color:#f59e0b;font-weight:700}.apb.ready{border-color:var(--acc);color:var(--acc);font-weight:600}.apb.set{border-style:solid;border-color:#5f3dc4;background:rgba(95,61,196,.12)}.apb.ok{border-style:solid;border-color:#0b7a66;background:rgba(11,122,102,.14)}.apb.bad{border-style:solid;border-color:var(--no);background:rgba(220,38,38,.1)}
 #apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
 #apMenu .ck{display:flex;align-items:center;gap:8px;font-size:14px}#apMenu .ck input{width:18px;height:18px}
 #apMenu input[type=datetime-local],#apMenu textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #apMenu textarea{min-height:90px;resize:vertical}#apMenu .linkb{background:none;border:0;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0;text-align:left}
+#rmM a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;width:100%}
+#rmCap{min-height:110px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
 #apSt{font-size:13px;border-radius:8px;padding:8px 10px;background:var(--bg)}#apSt.bad{color:var(--no)}
 #apForm,#apNo{display:grid;gap:10px}#apMenu small{color:var(--mute);font-weight:400}
 #accSoc{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}#accSoc small{color:var(--mute)}#accSoc .none{color:var(--mute)}
@@ -564,7 +566,8 @@ span.cdone{cursor:default}
 <div class="modal" id="apMenu" role="dialog" aria-modal="true" aria-labelledby="apT">
   <div class="dbox cu">
     <h3 id="apT">Auto-post</h3>
-    <p>When the time comes, this video posts by itself as a Reel. It only posts if it's still approved.</p>
+    <p id="apIntro">When the time comes, this video posts by itself as a Reel. It only posts if it's still approved.</p>
+    <p id="apRem" hidden>Auto-post to Facebook &amp; Instagram is coming soon. For now, at this time Content Calendar Studio reminds you, with the video and caption ready to post.</p>
     <div id="apSt" hidden></div>
     <div id="apNo" hidden><p>No Facebook Page connected yet. You can still schedule now, but connect the Page before the posting time or it won't post.</p><div class="dmb"><button class="btn ghost" id="apConnect" type="button">Connect Facebook &amp; Instagram</button></div></div>
     <div id="apForm">
@@ -593,6 +596,19 @@ span.cdone{cursor:default}
     <button class="btn ghost" id="utX" type="button">Cancel</button>
   </div>
 </div>
+<div class="modal" id="rmM" role="dialog" aria-modal="true" aria-labelledby="rmT">
+  <div class="dbox cu">
+    <h3 id="rmT">⏰ Time to post</h3>
+    <p id="rmD"></p>
+    <div class="dmb"><a class="btn" id="rmDl" href="#" target="_blank" rel="noopener">1. Download the video</a></div>
+    <label for="rmCap"><b>2. Caption</b></label>
+    <textarea id="rmCap" readonly></textarea>
+    <button class="btn ghost" id="rmCopy" type="button">Copy caption</button>
+    <div class="dmb"><a class="btn ghost" href="https://business.facebook.com/latest/home" target="_blank" rel="noopener">3. Open Meta Business Suite</a></div>
+    <button class="btn" id="rmDone" type="button">✓ I posted it</button>
+    <button class="btn ghost" id="rmX" type="button">Close</button>
+  </div>
+</div>
 <datalist id="poolNames"></datalist>
 <div class="toast" id="toast" role="alert" aria-live="assertive"></div>
 
@@ -614,7 +630,9 @@ const CFG = {
   BILLING_EMAIL: 'contentcalendarstudio2026@gmail.com',
   NOTIFY_KEY: '66e49564-b2f8-420c-a2cf-ffd13d6ff776',
   META_APP_ID: '1689016756195696',               // Meta developer app ID (auto-post to Facebook and Instagram)
-  META_CONFIG_ID: '1883275246737270',            // Facebook Login for Business configuration ID               // Web3Forms access key: emails you when someone submits a payment
+  META_CONFIG_ID: '1883275246737270',
+  AUTOPOST_OPEN: false,          // true once Meta approves the app (App Review). Until then only admins and testers can connect
+  AUTOPOST_TESTERS: ['pnadayag@gmail.com', 'pnadayag.work@gmail.com'],   // people added as testers in the Meta app            // Facebook Login for Business configuration ID               // Web3Forms access key: emails you when someone submits a payment
 };
 const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 
@@ -935,7 +953,7 @@ function openAccount() {
   $('#accSince').textContent = user?.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
   $('#accPw').textContent = viaEmail() ? 'Change password' : 'Add a password';
   paintSoc(); $('#accDlg').classList.add('on');
-  sb.rpc('is_admin').then(({ data }) => { $('#accAdmin').hidden = data !== true; }).catch(() => {});
+  sb.rpc('is_admin').then(({ data }) => { iAmAdmin = data === true; $('#accAdmin').hidden = !iAmAdmin; }).catch(() => {});
 }
 const closeAcc = () => $('#accDlg').classList.remove('on');
 $('#acctBtn').onclick = openAccount;
@@ -1526,12 +1544,17 @@ function timeDay(k, list, ups) {
 }
 // ---------- Auto-post to Facebook and Instagram ----------
 // The schedule is saved on the video. A Supabase function (supabase/functions/publisher) posts it on time.
-let myPages = null, apPost = null;
+let myPages = null, apPost = null, iAmAdmin = false;
+// Who may connect Facebook: everyone once Meta approves the app; before that only admins and testers
+const canConnect = () => CFG.AUTOPOST_OPEN || iAmAdmin || (CFG.AUTOPOST_TESTERS || []).includes((user?.email || '').toLowerCase());
+const isRem = p => (p.publish_to || []).includes('reminder');
+const remDue = p => isRem(p) && p.publish_at && new Date(p.publish_at) <= new Date() && p.pub !== 'published';
 const AP_NAMES = { facebook: 'FB', instagram: 'IG' };
 const apWhenTxt = iso => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 function apInfo(p) {
   const to = p.publish_to || [], st = p.publish_state || {};
   if (!p.publish_at || !to.length) return { cls: 'ready', txt: '📅 Ready to schedule · set the posting time' };
+  if (isRem(p)) return p.pub === 'published' ? { cls: 'ok', txt: '✓ Posted' } : remDue(p) ? { cls: 'due', txt: '⏰ Time to post! Tap for the video and caption' } : { cls: 'set', txt: '⏰ Reminder · ' + apWhenTxt(p.publish_at) };
   const names = to.map(t => AP_NAMES[t] || t).join(' + ');
   if (to.every(t => st[t]?.status === 'done')) return { cls: 'ok', txt: '✓ Posted to ' + names };
   if (to.some(t => st[t]?.status === 'failed')) return { cls: 'bad', txt: '⚠ Auto-post failed. Tap to see why' };
@@ -1573,7 +1596,12 @@ async function apQuick(p) {
   const when = apDefaultWhen(p);
   if (when < new Date(Date.now() + 60000)) { toast('That time has already passed. Pick a new one.'); return openAp(p); }
   const pages = await loadPages(), pg = pages.find(x => x.page_id === board.social_page) || (pages.length === 1 ? pages[0] : null);
-  let to = (board.post_defaults?.to?.length ? board.post_defaults.to : ['facebook', 'instagram']).slice();
+  if (!pages.length && !canConnect()) {
+    await savePost(p, { publish_at: when.toISOString(), publish_to: ['reminder'], publish_caption: (p.publish_caption || p.caption || '').trim(), publish_state: {}, pub: 'scheduled' });
+    render(); if (cur === p) paintStatus(); checkComments();
+    return toast('Reminder set for ' + apWhenTxt(p.publish_at) + '. You\u2019ll get the video and caption ready to post.', true);
+  }
+  let to = (board.post_defaults?.to?.length ? board.post_defaults.to : ['facebook', 'instagram']).filter(t => t !== 'reminder');
   if (pg && !pg.ig_username) to = to.filter(t => t !== 'instagram');
   if (!to.length) to = ['facebook'];
   if (pg && pg.page_id !== board.social_page) { board.social_page = pg.page_id; sb.from('boards').update({ social_page: pg.page_id }).eq('id', board.id).then(() => {}); }
@@ -1603,8 +1631,12 @@ async function openAp(p) {
   const msgs = to.filter(t => st[t]?.status === 'failed' || st[t]?.status === 'retry').map(t => (t === 'facebook' ? 'Facebook' : 'Instagram') + ': ' + (st[t].status === 'retry' ? 'trying again soon. ' : '') + (st[t].error || 'failed'));
   const box = $('#apSt'); box.hidden = !(done || msgs.length); box.className = msgs.length ? 'bad' : '';
   box.textContent = done ? '✓ Posted on ' + apWhenTxt(to.map(t => st[t].at).sort().pop() || p.publish_at) + '.' : msgs.join(' ');
-  $('#apNo').hidden = !!pages.length || done; $('#apForm').hidden = done;
+  const rem = !pages.length && !canConnect();
+  $('#apNo').hidden = !!pages.length || done || rem; $('#apForm').hidden = done; $('#apRem').hidden = !rem || done;
   $('#apPage').hidden = $('#apPageL').hidden = $('#apMore').hidden = !pages.length;
+  $('#apFb').closest('label').hidden = $('#apIg').closest('label').hidden = rem;
+  $('#apT').textContent = rem ? 'Posting reminder' : 'Auto-post';
+  $('#apIntro').hidden = rem;
   if (!done) {
     $('#apPage').innerHTML = pages.map(x => '<option value="' + esc(x.page_id) + '">' + esc(x.page_name + (x.ig_username ? '  (IG @' + x.ig_username + ')' : '')) + '</option>').join('');
     $('#apPage').value = pages.some(x => x.page_id === board.social_page) ? board.social_page : pages[0]?.page_id || '';
@@ -1623,7 +1655,24 @@ const closeAp = () => { $('#apMenu').classList.remove('on'); apPost = null; };
 $('#apX').onclick = closeAp;
 $('#apMenu').addEventListener('click', e => { if (e.target.id === 'apMenu') closeAp(); });
 $('#apPage').onchange = apPaintPage;
-document.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !owner()) return; const p = findPost(b.dataset.ap); if (p) openAp(p); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !owner()) return; const p = findPost(b.dataset.ap); if (p) (remDue(p) ? openRem(p) : openAp(p)); });
+// Reminder: the video and caption, ready to post by hand
+let rmPost = null;
+function openRem(p) {
+  rmPost = p;
+  $('#rmD').textContent = (p.file_name || 'Video') + ' · planned for ' + apWhenTxt(p.publish_at);
+  $('#rmCap').value = p.publish_caption || p.caption || '';
+  $('#rmDl').href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(p.drive_file_id || '');
+  $('#rmM').classList.add('on');
+}
+$('#rmX').onclick = () => { $('#rmM').classList.remove('on'); rmPost = null; };
+$('#rmM').addEventListener('click', e => { if (e.target.id === 'rmM') $('#rmX').click(); });
+$('#rmCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#rmCap').value); toast('Caption copied.', true); } catch (e) { $('#rmCap').select(); toast('Press Ctrl + C to copy the caption.'); } };
+$('#rmDone').onclick = async () => {
+  const p = rmPost; if (!p) return;
+  await savePost(p, { pub: 'published', publish_state: { reminder: { status: 'done', at: new Date().toISOString() } } });
+  $('#rmX').click(); render(); if (cur === p) paintStatus(); checkComments(); toast('Marked as posted. 🎉', true);
+};
 function metaLogin(from) {
   if (!CFG.META_APP_ID || !CFG.META_CONFIG_ID) return toast('Auto-post isn’t switched on yet. The Meta app ID and configuration ID still need to be added.');
   const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -1637,6 +1686,9 @@ async function paintSoc() {
   const pages = await loadPages();
   $('#accSoc').innerHTML = pages.length ? pages.map(x => '<li>' + esc(x.page_name) + (x.ig_username ? ' <small>IG @' + esc(x.ig_username) + '</small>' : '') + '</li>').join('') : '<li class="none">No Pages connected yet.</li>';
   $('#accFb').textContent = pages.length ? '+ Connect another Page' : 'Connect Facebook & Instagram';
+  const soon = !pages.length && !canConnect();
+  $('#accFb').hidden = soon;
+  if (soon) $('#accSoc').innerHTML = '<li class="none">Auto-post to Facebook &amp; Instagram is coming soon. Until then, scheduled videos come with a reminder at posting time, with the video and caption ready.</li>';
 }
 // Facebook sends people back to /app/meta/, which leaves the code here and returns to the app.
 async function metaReturn() {
@@ -1665,12 +1717,13 @@ async function metaReturn() {
 }
 $('#apSave').onclick = async () => {
   const p = apPost; if (!p) return;
-  const to = [$('#apFb').checked && 'facebook', $('#apIg').checked && 'instagram'].filter(Boolean);
+  const rem = !$('#apRem').hidden;
+  const to = rem ? ['reminder'] : [$('#apFb').checked && 'facebook', $('#apIg').checked && 'instagram'].filter(Boolean);
   if (!to.length) return toast('Tick Facebook, Instagram or both.');
   const when = new Date($('#apWhen').value);
   if (isNaN(when)) { $('#apWhen').focus(); return toast('Pick a date and time.'); }
   if (when < new Date(Date.now() + 60000)) { $('#apWhen').focus(); return toast('Pick a time in the future.'); }
-  const page = $('#apPage').value || board.social_page || null;
+  const page = rem ? board.social_page || null : $('#apPage').value || board.social_page || null;
   if (page !== (board.social_page || null)) {
     const { error } = await sb.from('boards').update({ social_page: page }).eq('id', board.id);
     if (error) return fail('Could not save the Page', error);
@@ -1678,10 +1731,10 @@ $('#apSave').onclick = async () => {
   }
   await savePost(p, { publish_at: when.toISOString(), publish_to: to, publish_caption: $('#apCap').value.trim(), publish_state: {}, pub: 'scheduled', plan_time: pad2(when.getHours()) + ':' + pad2(when.getMinutes()) });
   // Remember this board's usual time and networks, so the next video is pre-filled the same way
-  const def = { time: pad2(when.getHours()) + ':' + pad2(when.getMinutes()), to };
+  const def = { time: pad2(when.getHours()) + ':' + pad2(when.getMinutes()), to: rem ? (board.post_defaults?.to || []) : to };
   if (JSON.stringify(def) !== JSON.stringify(board.post_defaults || {})) { board.post_defaults = def; sb.from('boards').update({ post_defaults: def }).eq('id', board.id).then(() => {}); }
   closeAp(); render(); if (cur === p) paintStatus(); checkComments();
-  toast('Scheduled for ' + apWhenTxt(p.publish_at) + '. It posts by itself, even if your computer is off.', true);
+  toast(rem ? 'Reminder set for ' + apWhenTxt(p.publish_at) + '.' : 'Scheduled for ' + apWhenTxt(p.publish_at) + '. It posts by itself, even if your computer is off.', true);
 };
 $('#apOff').onclick = async () => {
   const p = apPost; if (!p) return;
@@ -2125,7 +2178,7 @@ function ago(t) {
   const d = Math.round(h / 24); return d === 1 ? 'yesterday' : d + ' days ago';
 }
 function paintBell() {
-  const n = unread.length + ready.length;
+  const n = unread.length + ready.length + dueRem.length;
   $('#bellN').hidden = !n; $('#bellN').textContent = n > 99 ? '99+' : n; $('#bell').classList.toggle('on', !!n);
   $('#bell').setAttribute('aria-label', n ? (ready.length ? ready.length + ' ready to schedule, ' : '') + unread.length + ' new comment' + (unread.length === 1 ? '' : 's') : 'No new comments');
   document.title = (n ? '(' + n + ') ' : '') + baseTitle;
@@ -2133,23 +2186,29 @@ function paintBell() {
 }
 function paintPanel() {
   let h = '<div class="bph"><span>Notifications</span><span class="bacts"><button type="button" id="bSnd" title="Notification sound" aria-label="Notification sound'+ (soundOn() ? ' on' : ' off') +'">' + (soundOn() ? '🔔 On' : '🔕 Off') + '</button>' + (unread.length ? '<button type="button" id="bAll">Mark all as read</button>' : '') + '</span></div>';
+  if (dueRem.length) h += '<div class="bph bsub"><span>⏰ Time to post</span></div>' + dueRem.map(r => {
+    const b = boards.find(x => x.id === r.board_id);
+    return '<button type="button" class="bitem" data-rmb="' + esc(r.id) + '" data-bb="' + esc(r.board_id) + '" data-bd="' + esc(r.date || '') + '"><b>' + esc(b ? b.name : 'Board') + ' · ' + esc(apWhenTxt(r.publish_at)) + '</b>' +
+      '<span class="bt">' + esc((r.caption || r.file_name || 'Video').slice(0, 90)) + '</span><span class="bw">Tap for the video and caption</span></button>';
+  }).join('');
   if (ready.length) h += '<div class="bph bsub"><span>📅 Approved, ready to schedule</span></div>' + ready.map(r => {
     const b = boards.find(x => x.id === r.board_id);
     return '<button type="button" class="bitem" data-rs="' + esc(r.id) + '" data-bb="' + esc(r.board_id) + '" data-bd="' + esc(r.date || '') + '"><b>' + esc(b ? b.name : 'Board') + ' · ' + esc(nice(String(r.date).slice(0, 10))) + '</b>' +
       '<span class="bt">' + esc((r.caption || r.file_name || 'Video').slice(0, 90)) + '</span><span class="bw">Tap to set the posting time</span></button>';
   }).join('');
-  if (ready.length && unread.length) h += '<div class="bph bsub"><span>💬 New comments</span></div>';
+  if ((ready.length || dueRem.length) && unread.length) h += '<div class="bph bsub"><span>💬 New comments</span></div>';
   h += unread.length ? unread.map(c => {
     const b = boards.find(x => x.id === c.posts?.board_id);
     return '<button type="button" class="bitem" data-bc="' + esc(c.post_id) + '" data-bb="' + esc(c.posts?.board_id || '') + '" data-bd="' + esc(c.posts?.date || '') + '"><b>' + esc(c.by_name) + '</b>' +
       '<span class="bw">' + esc(b ? b.name : 'Board') + (c.posts?.date ? ' · ' + esc(nice(String(c.posts.date).slice(0, 10))) + ' video' : '') + ' · ' + ago(c.created_at) + '</span>' +
       '<span class="bt">' + esc(c.body) + '</span></button>';
-  }).join('') : (ready.length ? '' : '<div class="bnone">You’re all caught up. Client comments and approvals will show here.</div>');
+  }).join('') : (ready.length || dueRem.length ? '' : '<div class="bnone">You’re all caught up. Client comments and approvals will show here.</div>');
   $('#bpanel').innerHTML = h;
   if ($('#bAll')) $('#bAll').onclick = e => { e.stopPropagation(); markAll(); };
   $('#bSnd').onclick = e => { e.stopPropagation(); const on = !soundOn(); try { localStorage.setItem('ccs-sound', on ? 'on' : 'off'); } catch (err) {} unlockSound(); if (on) ding(); paintPanel(); };
   $('#bpanel').querySelectorAll('[data-bc]').forEach(el => el.onclick = () => goComment(el.dataset.bc, el.dataset.bb, el.dataset.bd));
   $('#bpanel').querySelectorAll('[data-rs]').forEach(el => el.onclick = () => goSchedule(el.dataset.rs, el.dataset.bb, el.dataset.bd));
+  $('#bpanel').querySelectorAll('[data-rmb]').forEach(el => el.onclick = async () => { await goComment(el.dataset.rmb, el.dataset.bb, el.dataset.bd, true); const p = findPost(el.dataset.rmb); if (p) openRem(p); });
 }
 function togglePanel(open) {
   const on = open ?? $('#bpanel').hidden;
@@ -2169,12 +2228,17 @@ async function goComment(postId, boardId, date, noOpen) {
   if (posts.some(p => p.id === postId)) openPost(postId); else toast('That video was removed.');
 }
 // Approved videos across all boards that still need a posting time
-let ready = [], heardReady = null;
+let ready = [], heardReady = null, dueRem = [], heardDue = null;
 async function checkReady() {
   const { data, error } = await sb.from('posts').select('id, board_id, date, caption, file_name')
     .eq('status', 'approved').is('publish_at', null).neq('pub', 'published').not('drive_file_id', 'is', null).order('date').limit(50);
   if (error || !data) return;
   ready = data;
+  const { data: due } = await sb.from('posts').select('id, board_id, date, caption, file_name, publish_at')
+    .contains('publish_to', ['reminder']).lte('publish_at', new Date().toISOString()).neq('pub', 'published').order('publish_at').limit(50);
+  const dueIds = new Set((due || []).map(r => r.id));
+  if (heardDue && [...dueIds].some(id => !heardDue.has(id))) ding();
+  heardDue = dueIds; dueRem = due || [];
   const ids = new Set(ready.map(r => r.id));
   if (heardReady && ready.some(r => !heardReady.has(r.id))) ding();
   heardReady = ids;
