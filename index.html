@@ -64,8 +64,25 @@ h2{font-size:clamp(28px,3.4vw,38px);letter-spacing:-.02em;margin:0 0 10px;line-h
 @media(max-width:560px){.grid.four{grid-template-columns:1fr}}
 .steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .steps .card h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px;margin-right:10px}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.flow li{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 18px}
+.flow li:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--acc);font-weight:800;font-size:18px;z-index:1}
+.flow .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:14px;font-weight:800;color:#0c0f14;margin-bottom:12px}
+.flow h3{margin:0 0 6px;font-size:17px}.flow p{margin:0;color:var(--mute);font-size:15px}
+.flow .ap{border-color:#2f6b45}.flow .po{border-color:var(--acc);background:linear-gradient(180deg,rgba(255,77,109,.12),var(--panel))}
+.badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:20px;background:#3a2a12;color:#ffb347;margin-left:6px;vertical-align:middle}
+.auto{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.mock{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:12px}
+.mock .row{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}
+.mock .row b{display:block}.mock .row small{color:var(--mute)}
+.mock .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-weight:800;color:#fff}
+.mock .sch{border:1px solid #6d5bd0;background:rgba(109,91,208,.14)}.mock .done{border:1px solid #2f6b45;background:rgba(74,222,128,.08);color:#4ade80;font-weight:700}
+.fine{color:var(--mute);font-size:14px;margin-top:16px}
+@media(max-width:1000px){.flow{grid-template-columns:1fr 1fr}.flow li::after{display:none}}
+@media(max-width:560px){.flow{grid-template-columns:1fr}}
 .drive{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
 .drive ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.ticks{margin:0;padding:0;list-style:none;display:grid;gap:12px}.ticks li{display:flex;gap:12px;color:var(--mute)}.ticks li b{color:var(--ink)}.ticks li::before{content:"✓";color:#4ade80;font-weight:800}
 .drive li{display:flex;gap:12px;color:var(--mute)}.drive li b{color:var(--ink)}
 .drive li::before{content:"✓";color:#4ade80;font-weight:800}
 .final{text-align:center}
@@ -73,7 +90,7 @@ h2{font-size:clamp(28px,3.4vw,38px);letter-spacing:-.02em;margin:0 0 10px;line-h
 footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
 @media(max-width:860px){
-  .hero,.drive{grid-template-columns:1fr;gap:36px;padding-top:28px}
+  .hero,.drive,.auto{grid-template-columns:1fr;gap:36px;padding-top:28px}
   .grid,.steps{grid-template-columns:1fr}
   nav .hide{display:none}
 }
@@ -122,11 +139,35 @@ footer nav a{text-decoration:none}footer nav a:hover{color:var(--ink)}
 
     <section id="how" aria-labelledby="h">
       <h2 id="h">How it works</h2>
-      <p class="sub">Set up in a few minutes.</p>
-      <div class="steps">
-        <div class="card"><h3>Make a board</h3><p>Create a board for each client and connect your Google Drive.</p></div>
-        <div class="card"><h3>Upload your videos</h3><p>Drop each video on its posting day. It goes straight into your Drive.</p></div>
-        <div class="card"><h3>Send one link</h3><p>Your client watches, comments and approves. You see it all on the calendar.</p></div>
+      <p class="sub">From upload to a published post, with your client's approval in the middle.</p>
+      <ol class="flow">
+        <li><span class="n" style="background:#7cb7ff">1</span><h3>Connect</h3><p>Make a board for each client. Connect your Google Drive, then your client's Facebook Page and Instagram.</p></li>
+        <li><span class="n" style="background:#7cb7ff">2</span><h3>Upload</h3><p>Drop a video or photo into the day and time it should post. It's saved in your own Drive.</p></li>
+        <li><span class="n" style="background:#ffb347">3</span><h3>Send one link</h3><p>Your client opens their private board. No account, no app.</p></li>
+        <li class="ap"><span class="n" style="background:#4ade80">4</span><h3>Client approves</h3><p>They watch, comment, and tap Approved or Needs revision.</p></li>
+        <li class="po"><span class="n" style="background:#ff4d6d">5</span><h3>It posts itself</h3><p>Tap Schedule once. At your time it goes live on Facebook and Instagram, even if your computer is off.</p></li>
+      </ol>
+    </section>
+
+    <section id="autopost" aria-labelledby="ap">
+      <div class="auto">
+        <div>
+          <h2 id="ap">Auto-post to Facebook &amp; Instagram <span class="badge">ROLLING OUT</span></h2>
+          <p class="sub" style="margin-bottom:20px">Connect each client's Facebook Page and its Instagram once. After your client approves, one tap schedules the post, and Content Calendar Studio publishes it for you.</p>
+          <ul class="ticks">
+            <li><span><b>Only approved posts go out.</b> If your client asks for a revision, the schedule is cancelled.</span></li>
+            <li><span><b>Reels and photo posts.</b> Videos post as Reels, photos as photo posts, with your caption and hashtags.</span></li>
+            <li><span><b>Exact times.</b> Plan each day by the hour in the Week view: 9:00 AM, 6:30 PM, whatever your client wants.</span></li>
+            <li><span><b>Runs without you.</b> Posts go out on time even when your laptop is closed.</span></li>
+          </ul>
+          <p class="fine">Auto-posting is opening to all accounts soon. Until it's on for yours, you get a reminder at posting time with the video and caption ready to post.</p>
+        </div>
+        <div class="mock" aria-label="Example: a video approved by the client, scheduled, then posted to Facebook and Instagram">
+          <div class="row"><span class="ico" style="background:#1877f2">f</span><div><b>Your client&#39;s Page</b><small>Connected with their Instagram</small></div></div>
+          <div class="row"><span class="ico" style="background:#2f6b45">✓</span><div><b>Client approved</b><small>"Product launch" Reel · Fri 11</small></div></div>
+          <div class="row sch"><span class="ico" style="background:#6d5bd0">🚀</span><div><b>Scheduled · Fri 11, 6:30 PM</b><small>Facebook + Instagram</small></div></div>
+          <div class="row done"><span class="ico" style="background:#2f6b45">✓</span><div>Posted to Facebook &amp; Instagram</div></div>
+        </div>
       </div>
     </section>
 
