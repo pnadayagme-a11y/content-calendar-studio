@@ -45,7 +45,7 @@ jobs:
           TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || (github.event.schedule == '41 1 * * 0' && 'backup' || 'emails') }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
           SUPABASE_URL: https://jkpztwzggvvlazxlzkuq.supabase.co
-          APP_URL: https://content-calendar-studio-lime.vercel.app
+          APP_URL: https://contentcalendarstudio.vercel.app
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}

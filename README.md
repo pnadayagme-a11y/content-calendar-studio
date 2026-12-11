@@ -41,7 +41,7 @@ The Supabase URL, publishable key and Google Client ID live at the top of the sc
 
 ## Admin panel
 
-Open **/admin/** (for example `https://content-calendar-studio-lime.vercel.app/admin/`) while signed in with an admin account.
+Open **/admin/** (for example `https://contentcalendarstudio.vercel.app/admin/`) while signed in with an admin account.
 
 - **Payments:** see each payment with its receipt screenshot, amount and reference. Approve or reject with one click (approving gives 30 days; rejecting an instant unlock takes the 30 days back).
 - **Users:** everyone who signed up, their plan (trial, member, ended), boards, videos and last sign-in. Give +30 days, lifetime access, or lock uploads.
