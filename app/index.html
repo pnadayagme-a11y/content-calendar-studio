@@ -224,6 +224,7 @@ span.cdone{cursor:default}
 .pinfo h1 .ed{font-size:28px;font-weight:700;line-height:1.1}
 .pinfo .ed:hover,.pinfo .ed:focus{outline:1px dashed var(--line);outline-offset:3px}
 .timg{position:absolute;inset:0;background-color:#000;background-size:cover;background-position:center;background-repeat:no-repeat}
+.play.pho{font-size:15px;opacity:.85}
 .timg.spr{background-size:500% 100%;background-position:0 0;animation:flip 7.5s steps(5,end) infinite}
 @keyframes flip{from{background-position:0 0}to{background-position:125% 0}}
 @media(prefers-reduced-motion:reduce){.timg.spr{animation:none}}
@@ -460,7 +461,7 @@ span.cdone{cursor:default}
 
   <main id="view"></main>
   <footer class="pby" id="pby" hidden>Powered by <a href="/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>Content Calendar Studio</b></a></footer>
-  <input type="file" id="file" accept="video/*" multiple hidden>
+  <input type="file" id="file" accept="video/*,image/jpeg,image/png,image/webp" multiple hidden>
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true">
@@ -566,7 +567,7 @@ span.cdone{cursor:default}
 <div class="modal" id="apMenu" role="dialog" aria-modal="true" aria-labelledby="apT">
   <div class="dbox cu">
     <h3 id="apT">Auto-post</h3>
-    <p id="apIntro">When the time comes, this video posts by itself as a Reel. It only posts if it's still approved.</p>
+    <p id="apIntro">When the time comes, this posts by itself (videos as Reels, photos as photo posts). It only posts if it's still approved.</p>
     <p id="apRem" hidden>Auto-post to Facebook &amp; Instagram is coming soon. For now, at this time Content Calendar Studio reminds you, with the video and caption ready to post.</p>
     <div id="apSt" hidden></div>
     <div id="apNo" hidden><p>No Facebook Page connected yet. You can still schedule now, but connect the Page before the posting time or it won't post.</p><div class="dmb"><button class="btn ghost" id="apConnect" type="button">Connect Facebook &amp; Instagram</button></div></div>
@@ -588,11 +589,11 @@ span.cdone{cursor:default}
 </div>
 <div class="modal" id="utM" role="dialog" aria-modal="true" aria-labelledby="utT">
   <div class="dbox cu">
-    <h3 id="utT">Upload a video</h3>
+    <h3 id="utT">Upload a video or photo</h3>
     <p id="utD"></p>
     <label for="utTime"><b>Posting time</b> <small>change the minutes if you need, like 6:30</small></label>
     <input type="time" id="utTime" step="300">
-    <div class="dmb"><button class="btn" id="utGo" type="button">Choose video</button></div>
+    <div class="dmb"><button class="btn" id="utGo" type="button">Choose video or photo</button></div>
     <button class="btn ghost" id="utX" type="button">Cancel</button>
   </div>
 </div>
@@ -655,6 +656,9 @@ const UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const ST = [['pending','For approval'],['approved','Approved'],['revision','Needs revision']];
 const PS = [['','Not scheduled'],['scheduled','Scheduled'],['published','Published']];
 const isVideo = f => (f.type || '').startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name);
+const isImage = f => /^image\/(jpeg|png|webp)$/.test(f.type || '') || /\.(jpe?g|png|webp)$/i.test(f.name);
+// A post is a photo when its file is an image (clients only get the file name, so check that too)
+const isPhoto = p => /^image\//.test(p.mime || '') || /\.(jpe?g|png|webp)$/i.test(p.file_name || '');
 
 let toastT;
 function toast(msg, good) { const el = $('#toast'); el.textContent = msg; el.style.background = good ? '#16a34a' : ''; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 5000); }
@@ -1126,6 +1130,29 @@ async function driveUpload(file, parent, onp) {
 const driveShare = id => gfetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '/permissions', { method: 'POST', body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
 
 // Preview strip: 5 frames from across the whole video, played as a flipbook
+// Photo to JPEG. cover=true crops to exactly w x h (calendar preview). Otherwise it keeps the photo, shrinks it to fit
+// w x h, and trims it into Instagram's allowed shape (between 4:5 tall and 1.91:1 wide) so posting never fails on shape.
+function photoJpeg(file, w, h, cover) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Could not read this photo. Try a JPG or PNG.')); };
+    img.onload = () => {
+      URL.revokeObjectURL(u);
+      let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight, cw, ch;
+      if (cover) { const s = Math.max(w / sw, h / sh); cw = w; ch = h; const vw = w / s, vh = h / s; sx = (sw - vw) / 2; sy = (sh - vh) / 2; sw = vw; sh = vh; }
+      else {
+        const r = sh / sw;                       // height / width
+        if (r > 1.25) { const nh = sw * 1.25; sy = (sh - nh) / 2; sh = nh; }
+        else if (r < 1 / 1.91) { const nw = sh * 1.91; sx = (sw - nw) / 2; sw = nw; }
+        const s = Math.min(1, w / sw, h / sh); cw = Math.round(sw * s); ch = Math.round(sh * s);
+      }
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); g.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+      c.toBlob(b => b ? res(b) : rej(new Error('no image')), 'image/jpeg', cover ? .78 : .9);
+    };
+    img.src = u;
+  });
+}
 function makeSprite(file) {
   return new Promise((res, rej) => {
     const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
@@ -1186,8 +1213,8 @@ async function setPub(p, v) {
 async function addFiles(files, date, intoId, time) {
   if (!owner()) return;
   if (!canUpload()) return lockedMsg();
-  const vids = [...files].filter(isVideo);
-  if (!vids.length) return toast('Please choose a video file.');
+  const vids = [...files].filter(f => isVideo(f) || isImage(f));
+  if (!vids.length) return toast('Please choose a video or a photo (JPG, PNG or WebP).');
   if (!tokValid()) { toast('Click "Connect Google Drive" first, then upload again.'); $('#drv').focus(); return; }
   let folder;
   try { folder = await ensureFolder(); } catch (e) { return fail('Could not open the Drive folder', e); }
@@ -1203,7 +1230,15 @@ async function addFiles(files, date, intoId, time) {
       const target = n === 0 ? into : null;
       const id = target ? target.id : crypto.randomUUID();
       let thumb = null;
-      try { const blob = await makeSprite(f); const path = user.id + '/' + id + '-' + fileId + '.jpg'; const r = await sb.storage.from('thumbs').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (!r.error) thumb = path; } catch (e) { console.warn('preview', e); }
+      if (isImage(f)) {
+        // Photos: a small preview for the calendar, plus a full JPEG copy that Facebook and Instagram fetch when it posts
+        const [small, full] = await Promise.all([photoJpeg(f, 500, 625, true), photoJpeg(f, 1440, 1800, false)]);
+        const base = user.id + '/' + id + '-' + fileId;
+        const r1 = await sb.storage.from('thumbs').upload(base + '.jpg', small, { contentType: 'image/jpeg', upsert: true }); if (!r1.error) thumb = base + '.jpg';
+        const r2 = await sb.storage.from('thumbs').upload(base + '-post.jpg', full, { contentType: 'image/jpeg', upsert: true }); if (r2.error) throw r2.error;
+      } else {
+        try { const blob = await makeSprite(f); const path = user.id + '/' + id + '-' + fileId + '.jpg'; const r = await sb.storage.from('thumbs').upload(path, blob, { contentType: 'image/jpeg', upsert: true }); if (!r.error) thumb = path; } catch (e) { console.warn('preview', e); }
+      }
       if (target) {
         const fields = { drive_file_id: fileId, file_name: f.name, mime: f.type || null, thumb_path: thumb };
         if (up.time) fields.plan_time = up.time;
@@ -1765,7 +1800,7 @@ function vidBox(p) {
   if (top) return '<div class="' + vcls + '">' + top +
     (owner() ? '<textarea class="note" data-note="' + esc(p.id) + '" placeholder="Add a note\u2026" aria-label="Note">' + esc(p.caption) + '</textarea>' : (p.caption ? '<p class="ro">' + esc(p.caption) + '</p>' : '')) +
     statusBtns(p) + '</div>';
-  return '<div class="' + vcls + '"><div class="thw"><button class="th" data-open="' + esc(p.id) + '" aria-label="Open video"><span class="timg' + (p.thumb_path ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span><span class="play" aria-hidden="true">▶</span>' + (hasNew(p.id) ? '<span class="nnew">New</span><span class="cc new">' : '<span class="cc">') + CHAT + p.comments.length + '</span></button>' +
+  return '<div class="' + vcls + '"><div class="thw"><button class="th" data-open="' + esc(p.id) + '" aria-label="' + (isPhoto(p) ? 'Open photo' : 'Open video') + '"><span class="timg' + (p.thumb_path && !isPhoto(p) ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span>' + (isPhoto(p) ? '<span class="play pho" aria-hidden="true">📷</span>' : '<span class="play" aria-hidden="true">▶</span>') + (hasNew(p.id) ? '<span class="nnew">New</span><span class="cc new">' : '<span class="cc">') + CHAT + p.comments.length + '</span></button>' +
     (owner() ? '<button class="vdel" data-vdel="' + esc(p.id) + '" aria-label="Delete video" title="Delete video">' + TRASH + '</button>' : '') + '</div>' +
     (owner() ? '<textarea class="note" data-note="' + esc(p.id) + '" placeholder="Add a note…" aria-label="Note">' + esc(p.caption) + '</textarea>' : (p.caption ? '<p class="ro">' + esc(p.caption) + '</p>' : '')) +
     statusBtns(p) + '</div>';
@@ -1848,7 +1883,7 @@ function renderCal() {
     const k = ymd(d), list = (byDay[k] || []).sort((a, b) => String(a.added).localeCompare(String(b.added))), ups = uploads.filter(u => u.date === k);
     let inner = timeDay(k, list, ups);
     if (!list.length && !ups.length) {
-      if (owner()) inner = (slotsOf().length && k >= today ? timeDay(k, [], []) : '<button class="slot" data-up="' + k + '">' + UP + '<span>Upload video</span></button>') + '<textarea class="note" data-dnote="' + k + '" placeholder="Add a note…" aria-label="Note">' + esc(days[k]?.note || '') + '</textarea>' + dayStatus(k);
+      if (owner()) inner = (slotsOf().length && k >= today ? timeDay(k, [], []) : '<button class="slot" data-up="' + k + '">' + UP + '<span>Upload video or photo</span></button>') + '<textarea class="note" data-dnote="' + k + '" placeholder="Add a note…" aria-label="Note">' + esc(days[k]?.note || '') + '</textarea>' + dayStatus(k);
       else inner = days[k]?.note ? '<p class="ro mute">' + esc(days[k].note) + '</p>' : '';
     }
     const isEmpty = !list.length && !ups.length && !(days[k]?.note);
@@ -1945,7 +1980,7 @@ function wkChip(p) {
   const u = thumbUrl(p), t = tOf(p), sched = p.publish_at && (p.publish_to || []).length;
   const st = p.status === 'approved' && p.pub === 'published' ? 'Posted' : sched && p.status === 'approved' ? '🚀 Scheduled' : ST_NAME[p.status] || 'For approval';
   return '<div class="wkit"><button type="button" class="wkv st-' + esc(p.status || 'pending') + (p.pub === 'published' ? ' pubd' : '') + '" data-open="' + esc(p.id) + '" title="' + esc((p.caption || p.file_name || 'Video') + (t ? ' · ' + hm12(t) : '')) + '">' +
-    '<span class="wkt"><span class="timg' + (p.thumb_path ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span></span>' +
+    '<span class="wkt"><span class="timg' + (p.thumb_path && !isPhoto(p) ? ' spr' : '') + '"' + (u ? ' style="background-image:url(\'' + esc(u) + '\')"' : '') + '></span></span>' +
     '<span class="wki">' + (t ? '<b>' + hm12(t) + '</b>' : '') + '<span class="wks">' + esc(st) + '</span>' + (p.caption ? '<span class="wkcap">' + esc(p.caption.slice(0, 40)) + '</span>' : '') + '</span></button>' + (p.drive_file_id ? selHtml(ST, p.status, 'data-pill="' + esc(p.id) + '"', 'Status') : '') + '</div>';
 }
 function renderWeek() {

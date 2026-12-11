@@ -51,6 +51,30 @@ async function openVideo(post) {
 }
 const upHeaders = (tok, size) => ({ Authorization: 'OAuth ' + tok, offset: '0', file_size: String(size), 'Content-Length': String(size), 'Content-Type': 'application/octet-stream' });
 
+// Photos: the app saved a full JPEG copy in Supabase Storage (thumbs bucket, public). Meta fetches it from there.
+const isPhoto = post => /^image\//.test(post.mime || '') || /\.(jpe?g|png|webp)$/i.test(post.file_name || '');
+async function photoUrl(post, ownerId) {
+  const url = SB_URL() + '/storage/v1/object/public/thumbs/' + ownerId + '/' + post.id + '-' + post.drive_file_id + '-post.jpg';
+  const r = await fetch(url, { method: 'HEAD' });
+  if (!r.ok) throw Object.assign(new Error('The photo copy for posting is missing. Delete the photo and upload it again.'), { final: true });
+  return url;
+}
+async function postFacebookPhoto(page, post, url) {
+  const j = await fb(GRAPH + '/' + page.page_id + '/photos', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, message: post.publish_caption || '', published: true, access_token: page.page_token }),
+  });
+  return { status: 'done', id: j.post_id || j.id, at: new Date().toISOString() };
+}
+async function startInstagramPhoto(page, post, url) {
+  const tok = page.user_token || page.page_token;
+  const c = await fb(GRAPH + '/' + page.ig_id + '/media', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+    body: JSON.stringify({ image_url: url, caption: post.publish_caption || '' }),
+  });
+  return { status: 'processing', container: c.id };
+}
+
 async function postFacebook(page, post) {
   const start = await fb(GRAPH + '/' + page.page_id + '/video_reels', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -103,7 +127,7 @@ export async function handle(req) {
   const report = [];
 
   const posts = await rest('posts?' + new URLSearchParams({
-    select: 'id,board_id,drive_file_id,publish_at,publish_to,publish_caption,publish_state,status,pub',
+    select: 'id,board_id,drive_file_id,file_name,mime,publish_at,publish_to,publish_caption,publish_state,status,pub',
     publish_at: 'lte.' + now, status: 'eq.approved', publish_to: 'ov.{facebook,instagram}', order: 'publish_at.asc', limit: '20',
   }));
   for (const post of posts || []) {
@@ -137,11 +161,11 @@ export async function handle(req) {
         try {
           if (!page) throw Object.assign(new Error('No Facebook Page is connected to this board. Open Auto-post and connect one.'), { final: true });
           if (t === 'facebook') {
-            state.facebook = await postFacebook(page, post);
+            state.facebook = isPhoto(post) ? await postFacebookPhoto(page, post, await photoUrl(post, board.owner_id)) : await postFacebook(page, post);
           } else if (t === 'instagram') {
             if (!page.ig_id) throw Object.assign(new Error('This Page has no Instagram professional account linked.'), { final: true });
             let st = old.status === 'processing' && old.container ? old : null;
-            if (!st) st = await startInstagram(page, post);
+            if (!st) st = isPhoto(post) ? await startInstagramPhoto(page, post, await photoUrl(post, board.owner_id)) : await startInstagram(page, post);
             state.instagram = { ...st, tries: old.tries || 0, ...(await finishInstagram(page, st, Math.max(0, BUDGET_MS - (Date.now() - began)) > 45000 ? 40000 : 0)) };
           }
         } catch (e) {
