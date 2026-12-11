@@ -6,7 +6,7 @@
 
 const GRAPH = 'https://graph.facebook.com/v26.0';
 const RUP = 'https://rupload.facebook.com';
-const MAX_BYTES = 150 * 1024 * 1024;   // bigger videos fail clearly instead of crashing the function
+const MAX_BYTES = 1024 * 1024 * 1024;  // Facebook's own limit for Reels is about 1 GB
 const MAX_TRIES = 3;
 const BUDGET_MS = 110000;               // stop starting new work before the function time limit
 const env = (k) => Deno.env.get(k) || '';
@@ -38,43 +38,40 @@ async function fb(url, opts = {}) {
 }
 
 // The video lives in the editor's Google Drive, shared as "anyone with the link".
-async function getVideo(post) {
+// It is streamed straight from Drive to Meta, never held in memory, so big videos don't crash the function.
+async function openVideo(post) {
   const url = 'https://drive.usercontent.google.com/download?' + new URLSearchParams({ id: post.drive_file_id, export: 'download', confirm: 't' });
   const r = await fetch(url, { redirect: 'follow' });
   const type = r.headers.get('content-type') || '';
-  if (!r.ok || type.includes('text/html')) throw new Error('Could not download the video from Google Drive. Check that the file still exists.');
-  const len = Number(r.headers.get('content-length') || 0);
-  if (len > MAX_BYTES) throw new Error('Video is over 150 MB. Export a smaller file and upload it again.');
-  const buf = new Uint8Array(await r.arrayBuffer());
-  if (buf.byteLength > MAX_BYTES) throw new Error('Video is over 150 MB. Export a smaller file and upload it again.');
-  return buf;
+  if (!r.ok || type.includes('text/html')) { r.body?.cancel(); throw new Error('Could not download the video from Google Drive. Check that the file still exists.'); }
+  const size = Number(r.headers.get('content-length') || 0);
+  if (!size) { r.body?.cancel(); throw new Error('Google Drive did not say how big the video is. Try uploading it again.'); }
+  if (size > MAX_BYTES) { r.body?.cancel(); throw Object.assign(new Error('Video is over 1 GB, which is too big for a Reel.'), { final: true }); }
+  return { body: r.body, size };
 }
+const upHeaders = (tok, size) => ({ Authorization: 'OAuth ' + tok, offset: '0', file_size: String(size), 'Content-Length': String(size), 'Content-Type': 'application/octet-stream' });
 
-async function postFacebook(page, post, video) {
+async function postFacebook(page, post) {
   const start = await fb(GRAPH + '/' + page.page_id + '/video_reels', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ upload_phase: 'start', access_token: page.page_token }),
   });
-  await fb(RUP + '/video-upload/v26.0/' + start.video_id, {
-    method: 'POST', body: video,
-    headers: { Authorization: 'OAuth ' + page.page_token, offset: '0', file_size: String(video.byteLength), 'Content-Type': 'application/octet-stream' },
-  });
+  const v = await openVideo(post);
+  await fb(RUP + '/video-upload/v26.0/' + start.video_id, { method: 'POST', body: v.body, duplex: 'half', headers: upHeaders(page.page_token, v.size) });
   await fb(GRAPH + '/' + page.page_id + '/video_reels?' + new URLSearchParams({
     access_token: page.page_token, video_id: start.video_id, upload_phase: 'finish', video_state: 'PUBLISHED', description: post.publish_caption || '',
   }), { method: 'POST' });
   return { status: 'done', id: start.video_id, at: new Date().toISOString() };
 }
 
-async function startInstagram(page, post, video) {
+async function startInstagram(page, post) {
   const tok = page.user_token || page.page_token;
   const c = await fb(GRAPH + '/' + page.ig_id + '/media?upload_type=resumable', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
     body: JSON.stringify({ media_type: 'REELS', upload_type: 'resumable', caption: post.publish_caption || '' }),
   });
-  await fb(RUP + '/ig-api-upload/v26.0/' + c.id, {
-    method: 'POST', body: video,
-    headers: { Authorization: 'OAuth ' + tok, offset: '0', file_size: String(video.byteLength) },
-  });
+  const v = await openVideo(post);
+  await fb(RUP + '/ig-api-upload/v26.0/' + c.id, { method: 'POST', body: v.body, duplex: 'half', headers: upHeaders(tok, v.size) });
   return { status: 'processing', container: c.id };
 }
 
@@ -122,10 +119,16 @@ export async function handle(req) {
       report.push(post.id + ': missed'); continue;
     }
     if (state._lock && Date.now() - Date.parse(state._lock) < 10 * 60000) continue;   // another run is on it
+    if (state._lock) state._crashes = (state._crashes || 0) + 1;                        // last run died without finishing
+    if ((state._crashes || 0) >= 3) {
+      for (const t of todo) state[t] = { status: 'failed', error: 'Posting stopped working for this video 3 times. Try a smaller or shorter export and schedule it again.' };
+      delete state._lock; delete state._crashes;
+      await rest('posts?id=eq.' + post.id, { method: 'PATCH', body: JSON.stringify({ publish_state: state }) });
+      report.push(post.id + ': gave up'); continue;
+    }
     state._lock = new Date().toISOString();
     await rest('posts?id=eq.' + post.id, { method: 'PATCH', body: JSON.stringify({ publish_state: state }) });
 
-    let video = null;
     try {
       const [board] = await rest('boards?select=owner_id,social_page&id=eq.' + post.board_id);
       const [page] = board?.social_page ? await rest('social_pages?' + new URLSearchParams({ select: '*', owner_id: 'eq.' + board.owner_id, page_id: 'eq.' + board.social_page })) : [];
@@ -134,12 +137,11 @@ export async function handle(req) {
         try {
           if (!page) throw Object.assign(new Error('No Facebook Page is connected to this board. Open Auto-post and connect one.'), { final: true });
           if (t === 'facebook') {
-            video = video || await getVideo(post);
-            state.facebook = await postFacebook(page, post, video);
+            state.facebook = await postFacebook(page, post);
           } else if (t === 'instagram') {
             if (!page.ig_id) throw Object.assign(new Error('This Page has no Instagram professional account linked.'), { final: true });
             let st = old.status === 'processing' && old.container ? old : null;
-            if (!st) { video = video || await getVideo(post); st = await startInstagram(page, post, video); }
+            if (!st) st = await startInstagram(page, post);
             state.instagram = { ...st, tries: old.tries || 0, ...(await finishInstagram(page, st, Math.max(0, BUDGET_MS - (Date.now() - began)) > 45000 ? 40000 : 0)) };
           }
         } catch (e) {
