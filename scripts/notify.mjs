@@ -132,7 +132,7 @@ async function main() {
   const env = k => { const v = process.env[k]; if (!v) throw new Error('Missing ' + k); return v; };
   const DRY = !!process.env.DRY_RUN;
   const TASK = process.env.TASK || 'emails';
-  const APP_URL = process.env.APP_URL || 'https://contentcalendarstudio.vercel.app';
+  const APP_URL = process.env.APP_URL || 'https://www.contentcalendarstudio.online';
   const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
   const from = env('GMAIL_USER');
   const mail = DRY ? null : nodemailer.createTransport({ service: 'gmail', auth: { user: from, pass: env('GMAIL_APP_PASSWORD').replace(/\s+/g, '') } });
